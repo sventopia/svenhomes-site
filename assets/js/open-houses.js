@@ -43,7 +43,7 @@
   function listingUrl(l) {
     if (!S.listingUrl) return S.withSource(S.mainSite, { utm_medium: "map", utm_campaign: "open-houses", mls: l.id });
     const u = S.listingUrl.replace("{id}", encodeURIComponent(l.id)).replace("{mls}", l.mls)
-      .replace("{slug}", slug(`${l.address} ${l.city} FL ${l.zip}`));
+      .replace("{slug}", `${slug(`${l.address} ${l.city}`)}-FL-${l.zip}`);
     return S.withSource(u, { utm_medium: "map", utm_campaign: "open-houses" });
   }
 

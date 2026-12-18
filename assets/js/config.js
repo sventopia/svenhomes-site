@@ -8,10 +8,10 @@ window.SVEN = {
   mainSite: "https://sven.homes",
   // Where "Get this list" and contact buttons go until the Boldtrail lead form (Cloudflare Worker) is live.
   contactUrl: "https://sven.homes",
-  // Listing detail page on the Boldtrail site. Tokens: {id} = MLS number (e.g. A12120407),
-  // {mls} = Boldtrail MLS feed number, {slug} = address-city-state-zip.
-  // null = listings link to the main site search until the pattern is confirmed.
-  listingUrl: null,
+  // Listing detail page on Sven's Boldtrail agent site (leads register to Sven there).
+  // Pattern from a real link: /property/793-B26077153-531-sw-11th-avenue-hallandale-beach-FL-33009
+  // Tokens: {mls} = Boldtrail feed number (43 Miami, 793 Beaches), {id} = MLS number, {slug} = address-city-FL-zip.
+  listingUrl: "https://sven.mymxrealty.com/property/{mls}-{id}-{slug}",
   email: "welcome@sven.homes",
   // Cloudflare Worker that creates the Boldtrail contact. null = the form opens a pre-filled text (phone) or email (desktop).
   leadEndpoint: null,
