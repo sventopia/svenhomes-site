@@ -168,8 +168,17 @@
         <div><div class="price">${fullPrice(l)}</div>
           <div class="addr">${esc(title(l.address))}, ${esc(l.city)}</div>
           <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}</div>
-          <div class="times">${timesHtml(l)}</div>${pickHtml(l)}</div>
+          <div class="times">${timesHtml(l)}</div>${firmHtml(l)}${pickHtml(l)}</div>
       </li>`).join("") + (shown.length <= 8 ? cta : "");
+  }
+  // MLS attribution (BeachesMLS IDX rules 20.3.3 and 20.3.6; Miami broker attribution): listing firm + the contact the
+  // listing broker supplies, at the same type size as the listing details, and the BeachesMLS logo on its listings.
+  const ASSET = window.OH_ASSETS || "../../assets/";
+  function firmHtml(l) {
+    const c = l.firm_contact || "";
+    const tel = /^[\d\s().+-]{10,}$/.test(c) ? `<a href="tel:${esc(c.replace(/[^\d+]/g, ""))}">${esc(c)}</a>` : /@/.test(c) ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : esc(c);
+    const bm = String(l.mls) === "793" ? `<img class="bmls" src="${ASSET}img/beachesmls-mark.png" alt="BeachesMLS">` : "";
+    return `<div class="firm">${bm}Listed by ${esc(l.brokerage || "the listing brokerage")}${c ? " · " + tel : ""}</div>`;
   }
   function pickHtml(l) {
     const p = picks[l.id];
@@ -183,7 +192,7 @@
       <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}${l.year ? " · Built " + l.year : ""}</div>
       <div class="times">${timesHtml(l)}</div>${pickHtml(l)}
       <a class="go" href="${esc(listingUrl(l))}" target="_blank" rel="noopener">View details &amp; photos</a>
-      <div class="courtesy">Listing courtesy of ${esc(l.brokerage || "the listing brokerage")} · MLS ${esc(l.id)}</div></div></div>`;
+      ${firmHtml(l)}<div class="courtesy">MLS# ${esc(l.id)} · ${String(l.mls) === "793" ? "BeachesMLS" : "Miami REALTORS® MLS"}</div></div></div>`;
   }
   function geojson() {
     return { type: "FeatureCollection", features: shown.map((l, i) => ({
@@ -430,7 +439,8 @@
     const upd = new Date(d.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     $("disclaimer").innerHTML = `
       <p>Open-house times are set by listing agents and can change. Confirm before you go.</p>
-      <p>Listing information is provided by the Southeast Florida MLS (Miami REALTORS® and BeachesMLS) via IDX and is deemed reliable but not guaranteed. Updated ${esc(upd)}. Listings are shown courtesy of the listing brokerage named on each one.</p>
+      <p>IDX information is provided exclusively for consumers' personal, non-commercial use, may not be used for any purpose other than to identify prospective properties consumers may be interested in purchasing, and is deemed reliable but not guaranteed. Listing data comes from the Miami Association of REALTORS® MLS and from BeachesMLS, Inc., and was last updated ${esc(upd)}. Each listing names its listing brokerage.</p>
+      <p class="bmls-note"><img src="${ASSET}img/beachesmls-logo.png" alt="BeachesMLS" height="14"> All listings featuring the BMLS logo are provided by BeachesMLS, Inc. This information is not verified for authenticity or accuracy and is not guaranteed. Copyright ©${new Date().getFullYear()} BeachesMLS, Inc.</p>
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
     $("mapnote").textContent = `MLS data via IDX · Updated ${upd}`;
     $("f-consent-text").textContent = S.consentText;

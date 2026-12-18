@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Broward Open Houses This Weekend · Interactive Map · Sven Homes</title>
+<title>Broward Open Houses This Weekend · Sven Homes · Miranda Executive Realty</title>
 <meta name="description" content="Every open house in Broward County this weekend on one map. Filter by day, time, price, sale or rent, type, beds and city.">
 <link rel="canonical" href="https://maps.sven.homes/broward/open-houses/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Sven Homes">
+<meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
 <meta property="og:title" content="Broward open houses this weekend: interactive map">
 <meta property="og:description" content="Every open house in Broward County on one map. Filter by day, time, price, rent or buy, and city.">
 <meta property="og:url" content="https://maps.sven.homes/broward/open-houses/">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612181806">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612181836">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0}
@@ -68,7 +68,12 @@
   .pop .price{font-size:1.15rem;font-weight:600;color:var(--atlantic)}
   .pop .addr{font-size:.92rem}.pop .meta{font-size:.82rem;color:var(--muted);margin:.15rem 0}
   .pop .status{display:inline-block;font-size:.72rem;background:var(--sand);padding:.05rem .4rem;border-radius:4px;margin-left:.3rem;vertical-align:2px}
-  .pop .courtesy{font-size:.72rem;color:var(--muted);margin-top:.4rem}
+  .pop .courtesy{font-size:.72rem;color:var(--muted);margin-top:.25rem}
+  .firm{font-size:.85rem;line-height:1.3;color:var(--ink);margin-top:.3rem}
+  .card .firm{font-size:.85rem}
+  .firm a{color:var(--cobalt);white-space:nowrap}
+  .firm .bmls{height:14px;width:14px;vertical-align:-2px;margin-right:.3rem}
+  .bmls-note img{height:12px;width:auto;vertical-align:-1px;margin-right:.2rem}
   .pop .go{display:block;text-align:center;margin-top:.55rem;background:var(--cobalt);color:#fff;text-decoration:none;padding:.5rem;border-radius:8px;font-weight:600}
   .maplibregl-popup-close-button{font-size:20px;color:#fff;text-shadow:0 0 3px rgba(0,0,0,.7);padding:2px 8px}
   .hook{margin-top:.7rem;padding:.7rem .8rem;border-radius:var(--radius);background:var(--atlantic);color:var(--ivory)}
@@ -151,8 +156,8 @@
   <a class="brand" href="https://sven.homes" id="brandLink"><img src="../../assets/img/logo.svg" alt="Sven Homes"></a>
   <span class="brokerage">Miranda Executive Realty</span>
   <nav>
-    <a href="https://sven.homes" id="searchLink" class="hide-sm">Search all homes</a>
-    <a href="https://sven.homes" id="contactLink" class="cta">Contact Sven</a>
+    <a href="https://sven.homes" id="searchLink" class="hide-sm hide-md">Search all homes</a>
+    <a href="https://sven.homes" id="contactLink" class="cta">Contact<span class="hide-sm"> Sven</span></a>
   </nav>
 </header>
 
@@ -276,9 +281,9 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="../../assets/js/config.js?v=202612181806"></script>
-<script src="../../assets/js/map-theme.js?v=202612181806"></script>
+<script src="../../assets/js/config.js?v=202612181836"></script>
+<script src="../../assets/js/map-theme.js?v=202612181836"></script>
 <script>window.OH_DATA = "../../data/open-houses/latest.json";</script>
-<script src="../../assets/js/open-houses.js?v=202612181806"></script>
+<script src="../../assets/js/open-houses.js?v=202612181836"></script>
 </body>
 </html>

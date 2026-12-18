@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sven Homes Maps · Interactive real estate maps for Broward County</title>
+<title>Sven Homes Maps · Miranda Executive Realty</title>
 <meta name="description" content="Interactive real estate maps for Fort Lauderdale and Broward County from Sven Homes: this weekend's open houses, and neighborhood maps to come.">
 <link rel="canonical" href="https://maps.sven.homes/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Sven Homes">
+<meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
 <meta property="og:title" content="Sven Homes Maps">
 <meta property="og:description" content="Interactive real estate maps for Fort Lauderdale and Broward County. Start with this weekend's open houses.">
 <meta property="og:url" content="https://maps.sven.homes/">
@@ -16,13 +16,12 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/dog_cobalt.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/site.css?v=202612181806">
+<link rel="stylesheet" href="assets/css/site.css?v=202612181836">
 <style>
   :root{--deep:#0b2440;--deep2:#10304f}
   html,body{background:var(--deep)}
   body{color:var(--ivory);min-height:100vh;display:flex;flex-direction:column}
   .site-header{background:transparent;position:relative;z-index:2;height:72px;padding:0 clamp(1rem,4vw,3rem)}
-  .site-header .brand img{height:48px}
   .home{position:relative;flex:1;overflow:hidden}
   .home::before{content:"";position:absolute;inset:-20% -10% auto auto;width:70vw;height:70vw;max-width:900px;max-height:900px;
     background:radial-gradient(closest-side,rgba(229,166,99,.16),rgba(229,166,99,0));pointer-events:none}
@@ -64,8 +63,6 @@
   @media (max-width:760px){
     .feature{grid-template-columns:1fr}
     .feature .shot{min-height:0;aspect-ratio:1200/630}
-    .site-header{height:64px}
-    .site-header .brand img{height:36px}
     .site-header nav a.hide-sm{display:none}
   }
 </style>
@@ -75,8 +72,8 @@
   <a class="brand" href="https://sven.homes" id="brandLink"><img src="assets/img/logo.svg" alt="Sven Homes"></a>
   <span class="brokerage">Miranda Executive Realty</span>
   <nav>
-    <a href="https://sven.homes" id="searchLink" class="hide-sm">Search all homes</a>
-    <a href="https://sven.homes" id="contactLink" class="cta">Contact Sven</a>
+    <a href="https://sven.homes" id="searchLink" class="hide-sm hide-md">Search all homes</a>
+    <a href="https://sven.homes" id="contactLink" class="cta">Contact<span class="hide-sm"> Sven</span></a>
   </nav>
 </header>
 
@@ -109,7 +106,7 @@
   </div>
 </footer>
 
-<script src="assets/js/config.js?v=202612181806"></script>
+<script src="assets/js/config.js?v=202612181836"></script>
 <script>
 (function () {
   var S = window.SVEN, src = { utm_medium: "maps-home" };
