@@ -8,7 +8,8 @@
   for (let h = 7; h <= 20; h++) HOURS.push(h * 60);
 
   const state = { day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, city: "" };
-  let all = [], shown = [], map, popup, data;
+  let all = [], shown = [], map, popup, data, byId = {};
+  let picks = {}; // MLS id -> "go" | "sven"
 
   // ---------- formatting ----------
   const money = (n, rent) => {
@@ -153,8 +154,12 @@
         <div><div class="price">${fullPrice(l)}</div>
           <div class="addr">${esc(title(l.address))}, ${esc(l.city)}</div>
           <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}</div>
-          <div class="times">${timesHtml(l)}</div></div>
+          <div class="times">${timesHtml(l)}</div>${pickHtml(l)}</div>
       </li>`).join("") + (shown.length <= 8 ? cta : "");
+  }
+  function pickHtml(l) {
+    const p = picks[l.id];
+    return `<div class="pick" data-id="${esc(l.id)}"><button type="button" data-p="go" aria-pressed="${p === "go"}">I'll go</button><button type="button" data-p="sven" aria-pressed="${p === "sven"}">Send Sven</button></div>`;
   }
   function popupHtml(l) {
     const st = l.status && l.status !== "Active" ? `<span class="status">${esc(l.status)}</span>` : "";
@@ -162,14 +167,14 @@
       <div class="body"><div class="price">${fullPrice(l)}${st}</div>
       <div class="addr">${esc(title(l.address))}, ${esc(l.city)} ${esc(l.zip || "")}</div>
       <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}${l.year ? " · Built " + l.year : ""}</div>
-      <div class="times">${timesHtml(l)}</div>
+      <div class="times">${timesHtml(l)}</div>${pickHtml(l)}
       <a class="go" href="${esc(listingUrl(l))}" target="_blank" rel="noopener">View details &amp; photos</a>
       <div class="courtesy">Listing courtesy of ${esc(l.brokerage || "the listing brokerage")} · MLS ${esc(l.id)}</div></div></div>`;
   }
   function geojson() {
     return { type: "FeatureCollection", features: shown.map((l, i) => ({
       type: "Feature", id: i, geometry: { type: "Point", coordinates: [l.lng, l.lat] },
-      properties: { i, day: dayKey(l), label: l.lease ? "R" : "" } })) };
+      properties: { i, day: dayKey(l), pick: picks[l.id] || "" } })) };
   }
   function openPopup(i, fly) {
     const l = shown[i]; if (!l) return;
@@ -214,8 +219,13 @@
         layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
         paint: { "text-color": "#FCFAF6" } });
       map.addLayer({ id: "points", type: "circle", source: "oh", filter: ["!", ["has", "point_count"]],
-        paint: { "circle-radius": 8, "circle-stroke-color": "#fff", "circle-stroke-width": 2,
+        paint: { "circle-radius": ["match", ["get", "pick"], "", 8, 12],
+          "circle-stroke-color": ["match", ["get", "pick"], "", "#fff", "#17416A"],
+          "circle-stroke-width": ["match", ["get", "pick"], "", 2, 3],
           "circle-color": ["match", ["get", "day"], "sat", "#246EAC", "sun", "#E5A663", "#17416A"] } });
+      map.addLayer({ id: "pick-label", type: "symbol", source: "oh", filter: ["all", ["!", ["has", "point_count"]], ["!=", ["get", "pick"], ""]],
+        layout: { "text-field": ["match", ["get", "pick"], "sven", "S", "go", "Me", ""], "text-size": 10, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true },
+        paint: { "text-color": "#fff", "text-halo-color": "#17416A", "text-halo-width": 1 } });
       map.on("click", "clusters", async (e) => {
         const f = e.features[0];
         const z = await map.getSource("oh").getClusterExpansionZoom(f.properties.cluster_id);
@@ -229,15 +239,111 @@
       fitTo(shown);
     });
     $("list").addEventListener("click", (e) => {
+      if (e.target.closest(".pick")) return;
       const c = e.target.closest(".card"); if (!c) return;
       if (innerWidth <= 820) $("panel").classList.remove("open");
       openPopup(+c.dataset.i, true);
     });
   }
 
+  // ---------- picks: "Go yourself, or send Sven" ----------
+  const storeKey = () => "sven-oh-picks-" + data.saturday;
+  function loadPicks() {
+    try { picks = JSON.parse(localStorage.getItem(storeKey()) || "{}"); } catch (e) { picks = {}; }
+    const fromUrl = new URLSearchParams(location.search).get("picks");
+    if (fromUrl) fromUrl.split(",").forEach((x) => { const [id, p] = x.split("."); if (byId[id]) picks[id] = p === "s" ? "sven" : "go"; });
+    for (const id in picks) if (!byId[id]) delete picks[id];
+  }
+  function savePicks() { try { localStorage.setItem(storeKey(), JSON.stringify(picks)); } catch (e) {} }
+  const pickList = (kind) => Object.keys(picks).filter((id) => picks[id] === kind).map((id) => byId[id])
+    .sort((a, b) => (a.sessions[0].day > b.sessions[0].day) - (a.sessions[0].day < b.sessions[0].day) || a.sessions[0].start - b.sessions[0].start);
+  function refreshPicks() {
+    savePicks();
+    document.querySelectorAll(".pick").forEach((el) => el.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", picks[el.dataset.id] === b.dataset.p)));
+    const go = pickList("go").length, sv = pickList("sven").length;
+    const bar = $("pickbar");
+    bar.hidden = !(go + sv);
+    $("pickcount").textContent = [sv ? `${sv} for Sven to preview` : "", go ? `${go} I'll visit` : ""].filter(Boolean).join(" · ");
+    const src = map && map.getSource("oh"); if (src) src.setData(geojson());
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".pick button"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = b.closest(".pick").dataset.id;
+    picks[id] = picks[id] === b.dataset.p ? undefined : b.dataset.p;
+    if (!picks[id]) delete picks[id];
+    refreshPicks();
+  }, true);
+
+  function shareLink() {
+    const u = new URL(location.href);
+    u.search = ""; u.searchParams.set("picks", Object.keys(picks).map((id) => id + "." + (picks[id] === "sven" ? "s" : "g")).join(","));
+    return u.toString();
+  }
+  const line = (l) => `${title(l.address)}, ${l.city} (MLS ${l.id}) ${l.sessions.map((s) => dayName[s.day] + " " + span(s)).join(", ")}`;
+  function openForm() {
+    const sv = pickList("sven"), go = pickList("go");
+    const item = (l, kind) => `<li><span>${esc(title(l.address))}, ${esc(l.city)} · ${fullPrice(l)}<br><small>${l.sessions.map((s) => dayName[s.day] + " " + span(s)).join(" · ")}</small></span><button type="button" class="x" data-id="${esc(l.id)}" aria-label="Remove">×</button></li>`;
+    $("f-sven").hidden = !sv.length; $("f-go").hidden = !go.length;
+    $("f-sven-list").innerHTML = sv.map((l) => item(l, "sven")).join("");
+    $("f-go-list").innerHTML = go.map((l) => item(l, "go")).join("");
+    $("f-done").hidden = true; $("f-form").hidden = false;
+    if (!sv.length && !go.length) { $("dlg").close(); return; }
+    if (!$("dlg").open) $("dlg").showModal();
+  }
+  function message(f) {
+    const sv = pickList("sven"), go = pickList("go");
+    const out = [`Hi Sven, from your open-house map (${data.saturday} weekend).`];
+    if (sv.length) out.push("", "Please preview for me:", ...sv.map((l) => "- " + line(l)), "Report back by: " + f.get("report"));
+    if (go.length) out.push("", "I'll go myself:", ...go.map((l) => "- " + line(l)), "Meet me at one: " + (f.get("meet") ? "yes" : "no"));
+    if (f.get("notes")) out.push("", "Notes: " + f.get("notes"));
+    out.push("", `${f.get("name")} · ${f.get("phone")}${f.get("email") ? " · " + f.get("email") : ""}`, "Working with an agent: " + f.get("agent"), "", "List: " + shareLink());
+    return out.join("\n");
+  }
+  function wireForm() {
+    $("pickbar-send").onclick = openForm;
+    $("pickbar-clear").onclick = () => { picks = {}; refreshPicks(); };
+    $("dlg-close").onclick = () => $("dlg").close();
+    $("dlg").addEventListener("click", (e) => {
+      const x = e.target.closest(".x"); if (!x) return;
+      delete picks[x.dataset.id]; refreshPicks(); openForm();
+    });
+    $("f-agent").addEventListener("change", () => { $("agent-note").hidden = $("f-form").agent.value !== "yes"; });
+    $("f-copy").onclick = async () => { try { await navigator.clipboard.writeText(shareLink()); $("f-copy").textContent = "Link copied"; } catch (e) { prompt("Copy this link", shareLink()); } };
+    $("f-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const payload = {
+        kind: "open-house-preview", weekend: data.saturday, page: location.pathname,
+        source: Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith("utm_"))),
+        name: f.get("name"), phone: f.get("phone"), email: f.get("email"), agent: f.get("agent"),
+        report: f.get("report"), meet: !!f.get("meet"), notes: f.get("notes"), consent: !!f.get("consent"),
+        sven: pickList("sven").map((l) => ({ id: l.id, address: l.address, city: l.city, zip: l.zip, sessions: l.sessions })),
+        go: pickList("go").map((l) => ({ id: l.id, address: l.address, city: l.city, zip: l.zip, sessions: l.sessions })),
+      };
+      const btn = $("f-submit"); btn.disabled = true;
+      try {
+        if (S.leadEndpoint) {
+          const r = await fetch(S.leadEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          $("f-done-text").textContent = "Sent. Sven has your list and your notes.";
+        } else {
+          const body = encodeURIComponent(message(f));
+          const mobile = /iPhone|iPad|Android/i.test(navigator.userAgent);
+          location.href = mobile ? `sms:${S.phoneE164}?&body=${body}`
+            : `mailto:${S.email}?subject=${encodeURIComponent("Open-house list for " + data.saturday)}&body=${body}`;
+          $("f-done-text").textContent = mobile ? "Your message to Sven is ready in Messages. Tap send to share your list." : "Your email to Sven is ready. Press send to share your list.";
+        }
+        $("f-form").hidden = true; $("f-done").hidden = false;
+      } catch (err) {
+        alert("That didn't go through. Please try again, or text Sven at " + S.phone + ".");
+      } finally { btn.disabled = false; }
+    });
+  }
+
   // ---------- boot ----------
   fetch(window.OH_DATA, { cache: "no-cache" }).then((r) => r.json()).then((d) => {
-    data = d; all = d.listings;
+    data = d; all = d.listings; all.forEach((l) => (byId[l.id] = l));
     const sat = new Date(d.saturday + "T12:00"), sun = new Date(d.sunday + "T12:00");
     const md = (x) => x.toLocaleDateString("en-US", { month: "long", day: "numeric" });
     $("when").textContent = `Saturday ${md(sat)} & Sunday ${md(sun)} · ${all.length} open houses`;
@@ -251,6 +357,7 @@
       <p>Listing information is provided by the Southeast Florida MLS (Miami REALTORS® and BeachesMLS) via IDX and is deemed reliable but not guaranteed. Updated ${esc(upd)}. Listings are shown courtesy of the listing brokerage named on each one.</p>
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
     $("mapnote").textContent = `MLS data via IDX · Updated ${upd}`;
-    wire(); initMap(); update(false);
+    $("f-consent-text").textContent = S.consentText;
+    loadPicks(); wire(); wireForm(); initMap(); update(false); refreshPicks();
   }).catch((err) => { $("count").textContent = "Could not load this weekend's open houses."; console.error(err); });
 })();
