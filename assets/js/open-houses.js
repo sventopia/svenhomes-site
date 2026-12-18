@@ -277,6 +277,19 @@
     refreshPicks();
   }, true);
 
+  const tsWidgets = {};
+  function tsRender(el) {
+    if (!S.leadEndpoint || !S.turnstileSiteKey || !window.turnstile) return;
+    if (tsWidgets[el] !== undefined) { try { turnstile.reset(tsWidgets[el]); } catch (e) {} return; }
+    tsWidgets[el] = turnstile.render("#" + el, { sitekey: S.turnstileSiteKey, size: "flexible", theme: "light" });
+  }
+  function tsToken(el) { try { return tsWidgets[el] !== undefined ? turnstile.getResponse(tsWidgets[el]) || "" : ""; } catch (e) { return ""; } }
+  async function postLead(payload) {
+    const r = await fetch(S.leadEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || "HTTP " + r.status);
+    return d;
+  }
   function shareLink() {
     const u = new URL(location.href);
     u.search = ""; u.searchParams.set("picks", Object.keys(picks).map((id) => id + "." + (picks[id] === "sven" ? "s" : "g")).join(","));
@@ -292,6 +305,7 @@
     $("f-done").hidden = true; $("f-form").hidden = false;
     if (!sv.length && !go.length) { $("dlg").close(); return; }
     if (!$("dlg").open) $("dlg").showModal();
+    tsRender("f-ts");
   }
   function message(f) {
     const sv = pickList("sven"), go = pickList("go");
@@ -314,6 +328,7 @@
     $("s-count").textContent = n === 1 ? "open house" : n + " open houses";
     $("s-form").hidden = false; $("s-done").hidden = true;
     $("dlg2").showModal();
+    tsRender("s-ts");
   }
   function wireSelf() {
     $("pickbar-self").onclick = openSelf;
@@ -326,13 +341,12 @@
       const btn = $("s-submit"); btn.disabled = true;
       try {
         if (S.leadEndpoint) {
-          const r = await fetch(S.leadEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-            kind: "open-house-list-self", weekend: data.saturday, page: location.pathname,
+          await postLead({
+            cf_token: tsToken("s-ts"), kind: "open-house-list-self", weekend: data.saturday, page: location.pathname,
             source: Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith("utm_"))),
             name: f.get("name"), email: f.get("email"), phone: f.get("phone"), sms: !!f.get("sms"), list: shareLink(),
             picks: Object.keys(picks).map((id) => ({ id, pick: picks[id], address: byId[id].address, city: byId[id].city, zip: byId[id].zip, sessions: byId[id].sessions })),
-          }) });
-          if (!r.ok) throw new Error("HTTP " + r.status);
+          });
           $("s-done-text").textContent = `Your list is on its way to ${f.get("email")}.`;
         } else {
           location.href = `mailto:${encodeURIComponent(f.get("email"))}?subject=${encodeURIComponent("My open-house list")}&body=${encodeURIComponent(selfMessage(f.get("name")))}`;
@@ -340,7 +354,8 @@
         }
         $("s-form").hidden = true; $("s-done").hidden = false;
       } catch (err) {
-        alert("That didn't go through. Please try again.");
+        tsRender("s-ts");
+        alert(err.message === "verification" ? "Please complete the quick check above the button, then send again." : "That didn't go through. Please try again, or text Sven at " + S.phone + ".");
       } finally { btn.disabled = false; }
     });
   }
@@ -368,8 +383,8 @@
       const btn = $("f-submit"); btn.disabled = true;
       try {
         if (S.leadEndpoint) {
-          const r = await fetch(S.leadEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-          if (!r.ok) throw new Error("HTTP " + r.status);
+          payload.cf_token = tsToken("f-ts");
+          await postLead(payload);
           $("f-done-text").textContent = "Sent. Sven has your list and your notes.";
         } else {
           const body = encodeURIComponent(message(f));
@@ -380,7 +395,8 @@
         }
         $("f-form").hidden = true; $("f-done").hidden = false;
       } catch (err) {
-        alert("That didn't go through. Please try again, or text Sven at " + S.phone + ".");
+        tsRender("f-ts");
+        alert(err.message === "verification" ? "Please complete the quick check above the button, then send again." : "That didn't go through. Please try again, or text Sven at " + S.phone + ".");
       } finally { btn.disabled = false; }
     });
   }
