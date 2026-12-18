@@ -77,6 +77,9 @@
   .pickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:10;display:flex;align-items:center;gap:.6rem;background:var(--atlantic);color:var(--ivory);padding:.5rem .55rem .5rem 1rem;border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 20px)}
   .pickbar .pc{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pickbar button{border:0;border-radius:999px;cursor:pointer;font-weight:600}
+  .pickbar .self{background:none;border:1.5px solid var(--sand)!important;color:var(--ivory);padding:.45rem .85rem;font-weight:500}
+  dialog .sub{margin:-.3rem 0 .4rem;color:var(--muted);font-size:.9rem}
+  dialog .fine{font-size:.72rem;color:var(--muted);margin:.6rem 0 0}
   .pickbar .clear{background:none;color:var(--sand);padding:.4rem .5rem;font-weight:400}
   .pickbar .send,dialog .send{background:var(--ochre);color:var(--atlantic);padding:.55rem 1rem;border:0;border-radius:999px;font-weight:600;cursor:pointer}
   dialog{border:0;border-radius:14px;padding:1.25rem 1.25rem 1rem;width:min(520px,calc(100vw - 20px));max-height:calc(100dvh - 30px);overflow:auto;background:var(--ivory);color:var(--ink)}
@@ -108,7 +111,8 @@
     .panel-head{padding-top:.4rem}
     .legend{bottom:142px}
     .mapnote{display:none}
-    .pickbar{bottom:auto;top:calc(var(--header) + 10px)}
+    .pickbar{bottom:auto;top:calc(var(--header) + 10px);flex-wrap:wrap;justify-content:center;border-radius:16px;padding:.5rem .6rem}
+    .pickbar .pc{flex-basis:100%;text-align:center}
   }
 </style>
 </head>
@@ -164,6 +168,7 @@
   <div class="pickbar" id="pickbar" hidden>
     <span class="pc" id="pickcount"></span>
     <button type="button" class="clear" id="pickbar-clear">Clear</button>
+    <button type="button" class="self" id="pickbar-self">Email me my list</button>
     <button type="button" class="send" id="pickbar-send">Send to Sven</button>
   </div>
   <div id="map"><div class="mapnote" id="mapnote"></div><div class="legend"><span><i style="background:var(--sat)"></i>Saturday</span><span><i style="background:var(--sun)"></i>Sunday</span><span><i style="background:var(--both)"></i>Both days</span></div></div>
@@ -210,6 +215,24 @@
     </div>
   </form>
   <div id="f-done" hidden><h2>Thank you</h2><p id="f-done-text"></p></div>
+</dialog>
+
+<dialog id="dlg2">
+  <button type="button" class="close" id="dlg2-close" aria-label="Close">×</button>
+  <form id="s-form">
+    <h2>Email me my list</h2>
+    <p class="sub">Your <span id="s-count"></span> with times, photos and links, sent from Sven Koppány.</p>
+    <div class="row2">
+      <div><label class="lab" for="s-name">First name</label><input id="s-name" name="name" required autocomplete="given-name"></div>
+      <div><label class="lab" for="s-email">Email</label><input id="s-email" name="email" type="email" required autocomplete="email"></div>
+    </div>
+    <label class="lab" for="s-phone">Mobile <small>(optional, if you'd like texts from Sven)</small></label>
+    <input id="s-phone" name="phone" type="tel" autocomplete="tel" minlength="10">
+    <label class="check consent" id="s-sms" hidden><input type="checkbox" name="sms" value="1"> <span id="s-sms-text"></span></label>
+    <p class="consent fine">You'll get your list and occasional open-house updates from Sven by email. Unsubscribe anytime.</p>
+    <div class="actions"><span></span><button type="submit" class="send" id="s-submit">Email my list</button></div>
+  </form>
+  <div id="s-done" hidden><h2>Thank you</h2><p id="s-done-text"></p></div>
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>

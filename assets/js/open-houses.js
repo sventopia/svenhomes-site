@@ -300,6 +300,48 @@
     out.push("", `${f.get("name")} · ${f.get("phone")}${f.get("email") ? " · " + f.get("email") : ""}`, "Working with an agent: " + f.get("agent"), "", "List: " + shareLink());
     return out.join("\n");
   }
+  function selfMessage(name) {
+    const mine = [...pickList("go"), ...pickList("sven")].sort((a, b) => (a.sessions[0].day > b.sessions[0].day) - (a.sessions[0].day < b.sessions[0].day) || a.sessions[0].start - b.sessions[0].start);
+    const out = [`Hi ${name}, here is your open-house list for the ${data.saturday} weekend.`, ""];
+    mine.forEach((l) => out.push(`${title(l.address)}, ${l.city} · ${fullPrice(l)}`, "  " + l.sessions.map((s) => dayName[s.day] + " " + span(s)).join(", "), "  " + listingUrl(l), ""));
+    out.push("Your list on the map: " + shareLink(), "", `Want me to preview any of these for you? Reply or text ${S.phone}.`, `${S.name}, ${S.title}`);
+    return out.join("\n");
+  }
+  function openSelf() {
+    const n = Object.keys(picks).length; if (!n) return;
+    $("s-count").textContent = n === 1 ? "open house" : n + " open houses";
+    $("s-form").hidden = false; $("s-done").hidden = true;
+    $("dlg2").showModal();
+  }
+  function wireSelf() {
+    $("pickbar-self").onclick = openSelf;
+    $("dlg2-close").onclick = () => $("dlg2").close();
+    $("s-sms-text").textContent = S.consentText;
+    $("s-phone").addEventListener("input", (e) => { $("s-sms").hidden = e.target.value.replace(/\D/g, "").length < 10; });
+    $("s-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      const btn = $("s-submit"); btn.disabled = true;
+      try {
+        if (S.leadEndpoint) {
+          const r = await fetch(S.leadEndpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
+            kind: "open-house-list-self", weekend: data.saturday, page: location.pathname,
+            source: Object.fromEntries([...new URLSearchParams(location.search)].filter(([k]) => k.startsWith("utm_"))),
+            name: f.get("name"), email: f.get("email"), phone: f.get("phone"), sms: !!f.get("sms"), list: shareLink(),
+            picks: Object.keys(picks).map((id) => ({ id, pick: picks[id], address: byId[id].address, city: byId[id].city, zip: byId[id].zip, sessions: byId[id].sessions })),
+          }) });
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          $("s-done-text").textContent = `Your list is on its way to ${f.get("email")}.`;
+        } else {
+          location.href = `mailto:${encodeURIComponent(f.get("email"))}?subject=${encodeURIComponent("My open-house list")}&body=${encodeURIComponent(selfMessage(f.get("name")))}`;
+          $("s-done-text").textContent = "Your email app has the list ready. Press send to email it to yourself.";
+        }
+        $("s-form").hidden = true; $("s-done").hidden = false;
+      } catch (err) {
+        alert("That didn't go through. Please try again.");
+      } finally { btn.disabled = false; }
+    });
+  }
   function wireForm() {
     $("pickbar-send").onclick = openForm;
     $("pickbar-clear").onclick = () => { picks = {}; refreshPicks(); };
@@ -358,6 +400,6 @@
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
     $("mapnote").textContent = `MLS data via IDX · Updated ${upd}`;
     $("f-consent-text").textContent = S.consentText;
-    loadPicks(); wire(); wireForm(); initMap(); update(false); refreshPicks();
+    loadPicks(); wire(); wireForm(); wireSelf(); initMap(); update(false); refreshPicks();
   }).catch((err) => { $("count").textContent = "Could not load this weekend's open houses."; console.error(err); });
 })();
