@@ -1,0 +1,255 @@
+// Weekend open-house map. Data: window.OH_DATA (JSON written by open-houses-scan.py).
+(function () {
+  const S = window.SVEN;
+  const $ = (id) => document.getElementById(id);
+  const SALE_PRICES = [0, 200000, 300000, 400000, 500000, 600000, 750000, 1000000, 1500000, 2000000, 3000000, 5000000];
+  const RENT_PRICES = [0, 1500, 2000, 2500, 3000, 4000, 5000, 7500, 10000];
+  const HOURS = [];
+  for (let h = 7; h <= 20; h++) HOURS.push(h * 60);
+
+  const state = { day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, city: "" };
+  let all = [], shown = [], map, popup, data;
+
+  // ---------- formatting ----------
+  const money = (n, rent) => {
+    if (!n) return "Any";
+    if (rent) return "$" + n.toLocaleString() + "/mo";
+    return n >= 1e6 ? "$" + (n / 1e6).toFixed(n % 1e6 ? 2 : 0).replace(/0$/, "") + "M" : "$" + Math.round(n / 1000) + "K";
+  };
+  const fullPrice = (l) => "$" + l.price.toLocaleString() + (l.lease ? "/mo" : "");
+  const clock = (m, ampm = true) => {
+    const h = Math.floor(m / 60), mm = m % 60, h12 = ((h + 11) % 12) + 1;
+    return h12 + (mm ? ":" + String(mm).padStart(2, "0") : "") + (ampm ? (h < 12 ? " AM" : " PM") : "");
+  };
+  const span = (s) => {
+    const same = (s.start < 720) === (s.end < 720);
+    return clock(s.start, !same) + "–" + clock(s.end);
+  };
+  const dayName = { sat: "Sat", sun: "Sun" };
+  const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const title = (t) => String(t || "").toLowerCase().replace(/\b([a-z])/g, (c) => c.toUpperCase()).replace(/\b(Ne|Nw|Se|Sw)\b/g, (m) => m.toUpperCase());
+  const slug = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const kind = (l) => {
+    const t = (l.type || "").toLowerCase();
+    if (t.includes("single family")) return "house";
+    if (t.includes("condo") || t.includes("cooperative") || t.includes("apartment")) return "condo";
+    if (t.includes("town")) return "town";
+    return "other";
+  };
+  const days = (l) => [...new Set(l.sessions.map((s) => s.day))];
+  const dayKey = (l) => { const d = days(l); return d.length > 1 ? "both" : d[0]; };
+
+  function listingUrl(l) {
+    if (!S.listingUrl) return S.withSource(S.mainSite, { utm_medium: "map", utm_campaign: "open-houses", mls: l.id });
+    const u = S.listingUrl.replace("{id}", encodeURIComponent(l.id)).replace("{mls}", l.mls)
+      .replace("{slug}", slug(`${l.address} ${l.city} FL ${l.zip}`));
+    return S.withSource(u, { utm_medium: "map", utm_campaign: "open-houses" });
+  }
+
+  // ---------- filtering ----------
+  function sessionsInView(l) {
+    return l.sessions.filter((s) => (state.day === "all" || s.day === state.day) && s.end > state.from && s.start < state.to);
+  }
+  function matches(l) {
+    if (state.deal === "sale" && l.lease) return false;
+    if (state.deal === "rent" && !l.lease) return false;
+    if (!sessionsInView(l).length) return false;
+    if (state.deal !== "all") {
+      if (state.pmin && l.price < state.pmin) return false;
+      if (state.pmax && l.price > state.pmax) return false;
+    }
+    if (state.type.size && !state.type.has(kind(l))) return false;
+    if (state.beds && (l.beds || 0) < state.beds) return false;
+    if (state.city && l.city !== state.city) return false;
+    return true;
+  }
+
+  // ---------- URL state (shareable links; utm_* kept) ----------
+  function readUrl() {
+    const p = new URLSearchParams(location.search);
+    if (["all", "sat", "sun"].includes(p.get("day"))) state.day = p.get("day");
+    if (["all", "sale", "rent"].includes(p.get("deal"))) state.deal = p.get("deal");
+    if (p.get("from")) state.from = +p.get("from") * 60 || state.from;
+    if (p.get("to")) state.to = +p.get("to") * 60 || state.to;
+    state.pmin = +p.get("min") || 0; state.pmax = +p.get("max") || 0;
+    (p.get("type") || "").split(",").filter(Boolean).forEach((t) => state.type.add(t));
+    state.beds = +p.get("beds") || 0;
+    if (p.get("city")) state.city = p.get("city");
+  }
+  function writeUrl() {
+    const p = new URLSearchParams(location.search);
+    const set = (k, v, dflt) => (v === dflt || v === "" ? p.delete(k) : p.set(k, v));
+    set("day", state.day, "all"); set("deal", state.deal, "sale");
+    set("from", state.from / 60, 7); set("to", state.to / 60, 20);
+    set("min", state.pmin, 0); set("max", state.pmax, 0);
+    set("type", [...state.type].join(","), ""); set("beds", state.beds, 0);
+    set("city", state.city ? slug(state.city) : "", "");
+    const q = p.toString();
+    history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
+  }
+
+  // ---------- controls ----------
+  function fillPrice() {
+    const rent = state.deal === "rent";
+    const opts = rent ? RENT_PRICES : SALE_PRICES;
+    $("priceBox").style.display = state.deal === "all" ? "none" : "";
+    $("priceLabel").textContent = rent ? "Monthly rent" : "Price";
+    $("pmin").innerHTML = opts.map((v) => `<option value="${v}">${v ? money(v, rent) : "No min"}</option>`).join("");
+    $("pmax").innerHTML = opts.map((v) => `<option value="${v}">${v ? money(v, rent) : "No max"}</option>`).join("");
+    if (!opts.includes(state.pmin)) state.pmin = 0;
+    if (!opts.includes(state.pmax)) state.pmax = 0;
+    $("pmin").value = state.pmin; $("pmax").value = state.pmax;
+  }
+  function syncControls() {
+    document.querySelectorAll("[data-filter=day] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.day));
+    document.querySelectorAll("[data-filter=deal] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.deal));
+    document.querySelectorAll("[data-filter=type] button").forEach((b) => b.setAttribute("aria-pressed", state.type.has(b.dataset.v)));
+    $("from").value = state.from; $("to").value = state.to; $("beds").value = state.beds; $("city").value = state.city;
+    fillPrice();
+  }
+  function wire() {
+    $("from").innerHTML = HOURS.slice(0, -1).map((m) => `<option value="${m}">${clock(m)}</option>`).join("");
+    $("to").innerHTML = HOURS.slice(1).map((m) => `<option value="${m}">${clock(m)}</option>`).join("");
+    document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      state[seg.dataset.filter] = b.dataset.v; if (seg.dataset.filter === "deal") { state.pmin = state.pmax = 0; }
+      update();
+    }));
+    document.querySelector("[data-filter=type]").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      state.type.has(b.dataset.v) ? state.type.delete(b.dataset.v) : state.type.add(b.dataset.v); update();
+    });
+    $("from").onchange = (e) => { state.from = +e.target.value; if (state.to <= state.from) state.to = state.from + 60; update(); };
+    $("to").onchange = (e) => { state.to = +e.target.value; if (state.from >= state.to) state.from = state.to - 60; update(); };
+    $("pmin").onchange = (e) => { state.pmin = +e.target.value; update(); };
+    $("pmax").onchange = (e) => { state.pmax = +e.target.value; update(); };
+    $("beds").onchange = (e) => { state.beds = +e.target.value; update(); };
+    $("city").onchange = (e) => { state.city = e.target.value; update(true); };
+    $("reset").onclick = () => {
+      Object.assign(state, { day: "all", deal: "sale", from: 420, to: 1200, pmin: 0, pmax: 0, beds: 0, city: "" }); state.type.clear(); update(true);
+    };
+    $("toggle").onclick = () => $("panel").classList.toggle("open");
+    const src = { utm_medium: "map", utm_campaign: "open-houses" };
+    $("brandLink").href = S.withSource(S.mainSite, src);
+    $("searchLink").href = S.withSource(S.mainSite, src);
+    $("contactLink").href = S.withSource(S.contactUrl, src);
+    $("ctaLink").href = S.withSource(S.contactUrl, Object.assign({ utm_content: "weekly-list" }, src));
+  }
+
+  // ---------- render ----------
+  function timesHtml(l) {
+    return l.sessions.map((s) => `<span class="t ${s.day}">${dayName[s.day]} ${span(s)}</span>`).join("");
+  }
+  function facts(l) {
+    return [l.beds != null && l.beds !== 0 ? l.beds + " bd" : null, l.baths ? l.baths + " ba" : null,
+      l.sqft ? l.sqft.toLocaleString() + " sq ft" : null].filter(Boolean).join(" · ");
+  }
+  function renderList() {
+    const ul = $("list");
+    if (!shown.length) { ul.innerHTML = `<li class="empty">No open houses match. Try widening the filters.</li>`; return; }
+    ul.innerHTML = shown.map((l, i) => `
+      <li class="card" data-i="${i}">
+        <img loading="lazy" src="${esc(l.photo || "")}" alt="">
+        <div><div class="price">${fullPrice(l)}</div>
+          <div class="addr">${esc(title(l.address))}, ${esc(l.city)}</div>
+          <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}</div>
+          <div class="times">${timesHtml(l)}</div></div>
+      </li>`).join("");
+  }
+  function popupHtml(l) {
+    const st = l.status && l.status !== "Active" ? `<span class="status">${esc(l.status)}</span>` : "";
+    return `<div class="pop"><img src="${esc(l.photo_large || l.photo || "")}" alt="">
+      <div class="body"><div class="price">${fullPrice(l)}${st}</div>
+      <div class="addr">${esc(title(l.address))}, ${esc(l.city)} ${esc(l.zip || "")}</div>
+      <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}${l.year ? " · Built " + l.year : ""}</div>
+      <div class="times">${timesHtml(l)}</div>
+      <a class="go" href="${esc(listingUrl(l))}" target="_blank" rel="noopener">View details &amp; photos</a>
+      <div class="courtesy">Listing courtesy of ${esc(l.brokerage || "the listing brokerage")} · MLS ${esc(l.id)}</div></div></div>`;
+  }
+  function geojson() {
+    return { type: "FeatureCollection", features: shown.map((l, i) => ({
+      type: "Feature", id: i, geometry: { type: "Point", coordinates: [l.lng, l.lat] },
+      properties: { i, day: dayKey(l), label: l.lease ? "R" : "" } })) };
+  }
+  function openPopup(i, fly) {
+    const l = shown[i]; if (!l) return;
+    document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
+    const card = document.querySelector(`.card[data-i="${i}"]`);
+    if (card) { card.classList.add("active"); card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (fly) map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 14), speed: 1.4 });
+    if (popup) popup.remove();
+    popup = new maplibregl.Popup({ offset: 12, maxWidth: "290px" }).setLngLat([l.lng, l.lat]).setHTML(popupHtml(l)).addTo(map);
+  }
+  function fitTo(list) {
+    if (!list.length) return;
+    const b = new maplibregl.LngLatBounds();
+    list.forEach((l) => b.extend([l.lng, l.lat]));
+    const mobile = innerWidth <= 820;
+    map.fitBounds(b, { padding: mobile ? { top: 40, bottom: 170, left: 30, right: 30 } : 50, maxZoom: 14, duration: 600 });
+  }
+  function update(refit) {
+    shown = all.filter(matches).sort((a, b) => {
+      const sa = sessionsInView(a)[0], sb = sessionsInView(b)[0];
+      return (sa.day > sb.day) - (sa.day < sb.day) || sa.start - sb.start || a.price - b.price;
+    });
+    syncControls(); writeUrl();
+    $("count").textContent = `${shown.length} of ${all.length} open houses`;
+    renderList();
+    if (popup) popup.remove();
+    const src = map && map.getSource("oh");
+    if (src) { src.setData(geojson()); if (refit) fitTo(shown); }
+  }
+
+  // ---------- map ----------
+  function initMap() {
+    map = new maplibregl.Map({ container: "map", style: S.mapStyle, center: [-80.2, 26.13], zoom: 9.6, attributionControl: { compact: true } });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
+    map.on("load", () => {
+      map.addSource("oh", { type: "geojson", data: geojson(), cluster: true, clusterRadius: 38, clusterMaxZoom: 13 });
+      map.addLayer({ id: "clusters", type: "circle", source: "oh", filter: ["has", "point_count"],
+        paint: { "circle-color": "#17416A", "circle-opacity": 0.88, "circle-stroke-color": "#FCFAF6", "circle-stroke-width": 2,
+          "circle-radius": ["step", ["get", "point_count"], 15, 10, 19, 30, 24] } });
+      map.addLayer({ id: "cluster-count", type: "symbol", source: "oh", filter: ["has", "point_count"],
+        layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
+        paint: { "text-color": "#FCFAF6" } });
+      map.addLayer({ id: "points", type: "circle", source: "oh", filter: ["!", ["has", "point_count"]],
+        paint: { "circle-radius": 8, "circle-stroke-color": "#fff", "circle-stroke-width": 2,
+          "circle-color": ["match", ["get", "day"], "sat", "#246EAC", "sun", "#E5A663", "#17416A"] } });
+      map.on("click", "clusters", async (e) => {
+        const f = e.features[0];
+        const z = await map.getSource("oh").getClusterExpansionZoom(f.properties.cluster_id);
+        map.easeTo({ center: f.geometry.coordinates, zoom: z + 0.3 });
+      });
+      map.on("click", "points", (e) => openPopup(e.features[0].properties.i, false));
+      for (const id of ["clusters", "points"]) {
+        map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
+        map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
+      }
+      fitTo(shown);
+    });
+    $("list").addEventListener("click", (e) => {
+      const c = e.target.closest(".card"); if (!c) return;
+      if (innerWidth <= 820) $("panel").classList.remove("open");
+      openPopup(+c.dataset.i, true);
+    });
+  }
+
+  // ---------- boot ----------
+  fetch(window.OH_DATA, { cache: "no-cache" }).then((r) => r.json()).then((d) => {
+    data = d; all = d.listings;
+    const sat = new Date(d.saturday + "T12:00"), sun = new Date(d.sunday + "T12:00");
+    const md = (x) => x.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+    $("when").textContent = `Saturday ${md(sat)} & Sunday ${md(sun)} · ${all.length} open houses`;
+    const cities = {}; all.forEach((l) => (cities[l.city] = (cities[l.city] || 0) + 1));
+    $("city").innerHTML += Object.keys(cities).sort().map((c) => `<option value="${esc(c)}">${esc(c)} (${cities[c]})</option>`).join("");
+    readUrl();
+    if (state.city) { const m = Object.keys(cities).find((c) => slug(c) === slug(state.city)); state.city = m || ""; }
+    const upd = new Date(d.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    $("disclaimer").innerHTML = `
+      <p>Open-house times are set by listing agents and can change. Confirm before you go.</p>
+      <p>Listing information is provided by the Southeast Florida MLS (Miami REALTORS® and BeachesMLS) via IDX and is deemed reliable but not guaranteed. Updated ${esc(upd)}. Listings are shown courtesy of the listing brokerage named on each one.</p>
+      <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
+    wire(); initMap(); update(false);
+  }).catch((err) => { $("count").textContent = "Could not load this weekend's open houses."; console.error(err); });
+})();

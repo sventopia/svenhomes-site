@@ -1,6 +1,32 @@
-/* Shared styles for maps.sven.homes. Brand values are set in :root. */
-:root{--ink:#1d2430;--muted:#5d6675;--accent:#0f5c6e;--bg:#fff;--line:#e3e6ea;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg)}
-.site-header{display:flex;justify-content:space-between;align-items:center;padding:.75rem 1rem;border-bottom:1px solid var(--line)}
-.site-header a{color:var(--accent);text-decoration:none;font-weight:600}.brand{font-size:1.1rem}
+/* Shared styles for maps.sven.homes — Sven Homes brand. */
+@font-face{font-family:"Outfit";src:url("../fonts/Outfit.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{
+  --atlantic:#17416A; --cobalt:#246EAC; --ink:#1d3550; --ivory:#FCFAF6; --sand:#E9D8BE;
+  --ochre:#E5A663; --line:#e8dcc8; --muted:#5b6b7c;
+  --sat:#246EAC; --sun:#E5A663; --both:#17416A;
+  --radius:10px; --header:56px;
+  font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--ivory)}
+a{color:var(--cobalt)}
+button,select,input{font:inherit;color:inherit}
+
+/* Header */
+.site-header{height:var(--header);display:flex;align-items:center;gap:1rem;padding:0 1rem;background:var(--atlantic);color:var(--ivory)}
+.site-header .brand{display:flex;align-items:center;gap:.6rem;color:var(--sand);text-decoration:none;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.site-header .brand img{height:34px;width:auto}
+.site-header nav{margin-left:auto;display:flex;gap:.5rem;align-items:center}
+.site-header nav a{color:var(--ivory);text-decoration:none;font-size:.95rem;padding:.4rem .7rem;border-radius:999px;white-space:nowrap}
+.site-header nav a:hover{background:rgba(255,255,255,.1)}
+.site-header nav a.cta{background:var(--ochre);color:var(--atlantic);font-weight:600}
+.site-header nav a.cta:hover{background:#efb57a}
+@media (max-width:640px){.site-header .brand span,.site-header nav a.hide-sm{display:none}}
+
+/* Simple pages */
 .page{max-width:48rem;margin:2rem auto;padding:0 1rem}
+.map-list a{font-size:1.15rem}
+
+/* Footer / disclaimer */
+.disclaimer{font-size:.75rem;line-height:1.45;color:var(--muted)}
+.disclaimer p{margin:.4rem 0}
