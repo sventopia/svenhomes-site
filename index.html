@@ -2,22 +2,125 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Maps · Sven Homes</title>
-<meta name="description" content="Interactive real estate maps for Fort Lauderdale and Broward County from Sven Homes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sven Homes Maps · Interactive real estate maps for Broward County</title>
+<meta name="description" content="Interactive real estate maps for Fort Lauderdale and Broward County from Sven Homes: this weekend's open houses, and neighborhood maps to come.">
+<link rel="canonical" href="https://maps.sven.homes/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sven Homes">
+<meta property="og:title" content="Sven Homes Maps">
+<meta property="og:description" content="Interactive real estate maps for Fort Lauderdale and Broward County. Start with this weekend's open houses.">
+<meta property="og:url" content="https://maps.sven.homes/">
+<meta property="og:image" content="https://maps.sven.homes/assets/img/og-broward-open-houses.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/dog_cobalt.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/site.css?v=202612181743">
+<link rel="stylesheet" href="assets/css/site.css?v=202612181805">
+<style>
+  :root{--deep:#0b2440;--deep2:#10304f}
+  html,body{background:var(--deep)}
+  body{color:var(--ivory);min-height:100vh;display:flex;flex-direction:column}
+  .site-header{background:transparent;position:relative;z-index:2;height:72px;padding:0 clamp(1rem,4vw,3rem)}
+  .site-header .brand img{height:48px}
+  .home{position:relative;flex:1;overflow:hidden}
+  .home::before{content:"";position:absolute;inset:-20% -10% auto auto;width:70vw;height:70vw;max-width:900px;max-height:900px;
+    background:radial-gradient(closest-side,rgba(229,166,99,.16),rgba(229,166,99,0));pointer-events:none}
+  .home::after{content:"";position:absolute;inset:auto auto -30% -20%;width:60vw;height:60vw;max-width:800px;max-height:800px;
+    background:radial-gradient(closest-side,rgba(36,110,172,.22),rgba(36,110,172,0));pointer-events:none}
+  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:clamp(1.5rem,5vw,4rem) clamp(1rem,4vw,3rem) 3rem}
+  .eyebrow{color:var(--ochre);text-transform:uppercase;letter-spacing:.14em;font-size:.8rem;font-weight:600;margin:0 0 1rem}
+  h1{font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.04;margin:0;font-weight:700;letter-spacing:-.01em;max-width:14ch}
+  h1 em{font-style:normal;color:var(--sand)}
+  .lede{font-size:clamp(1.05rem,1.6vw,1.25rem);line-height:1.55;color:rgba(252,250,246,.78);max-width:40rem;margin:1.25rem 0 0}
+  .rule{width:64px;height:2px;background:var(--ochre);margin:2.5rem 0}
+
+  .feature{display:grid;grid-template-columns:1.35fr 1fr;border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;
+    background:linear-gradient(135deg,rgba(23,65,106,.55),rgba(13,42,71,.75));border:1px solid rgba(233,216,190,.16);
+    box-shadow:0 30px 60px -30px rgba(0,0,0,.6);transition:transform .25s ease,border-color .25s ease}
+  .feature:hover{transform:translateY(-3px);border-color:rgba(229,166,99,.55)}
+  .feature .shot{background:#10304f url("assets/img/og-broward-open-houses.png") center/cover;min-height:320px}
+  .feature .body{padding:clamp(1.25rem,3vw,2.25rem);display:flex;flex-direction:column;justify-content:center}
+  .tag{align-self:flex-start;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--atlantic);background:var(--ochre);
+    padding:.25rem .6rem;border-radius:999px;font-weight:700;margin-bottom:1rem}
+  .feature h2{margin:0;font-size:clamp(1.5rem,2.6vw,2.1rem);line-height:1.15}
+  .feature .when{color:var(--sand);margin:.5rem 0 0;font-size:1rem}
+  .feature p.desc{color:rgba(252,250,246,.75);line-height:1.55;margin:1rem 0 1.5rem}
+  .go{align-self:flex-start;display:inline-flex;align-items:center;gap:.5rem;background:var(--ochre);color:var(--atlantic);font-weight:700;
+    padding:.75rem 1.25rem;border-radius:999px}
+  .feature:hover .go{background:#efb57a}
+
+  .next{margin-top:1.25rem;display:flex;align-items:center;gap:1rem;padding:1.1rem 1.4rem;border-radius:14px;border:1px dashed rgba(233,216,190,.25);color:rgba(252,250,246,.72)}
+  .next strong{color:var(--sand);font-weight:600}
+  .next .dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--cobalt);box-shadow:0 0 0 4px rgba(36,110,172,.25)}
+
+  .foot{position:relative;z-index:1;border-top:1px solid rgba(233,216,190,.12);background:rgba(8,28,50,.6)}
+  .foot .wrap{padding-top:1.75rem;padding-bottom:calc(1.75rem + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between}
+  .foot p{margin:0;font-size:.85rem;line-height:1.6;color:rgba(233,216,190,.75)}
+  .foot a{color:var(--sand)}
+  .foot .links a{margin-left:1.25rem;text-decoration:none}
+  .foot .links a:first-child{margin-left:0}
+
+  @media (max-width:760px){
+    .feature{grid-template-columns:1fr}
+    .feature .shot{min-height:0;aspect-ratio:1200/630}
+    .site-header nav a.hide-sm{display:none}
+  }
+</style>
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="https://sven.homes"><img src="assets/img/logo.svg" alt="Sven Homes"></a>
-  <nav><a href="https://sven.homes" class="cta">Search all homes</a></nav>
+  <a class="brand" href="https://sven.homes" id="brandLink"><img src="assets/img/logo.svg" alt="Sven Homes"></a>
+  <nav>
+    <a href="https://sven.homes" id="searchLink" class="hide-sm">Search all homes</a>
+    <a href="https://sven.homes" id="contactLink" class="cta">Contact Sven</a>
+  </nav>
 </header>
-<main class="page">
-<h1>Maps</h1>
-<ul class="map-list">
-<li><a href="broward/open-houses/">Broward open houses this weekend</a></li>
-</ul>
+
+<main class="home">
+  <div class="wrap">
+    <p class="eyebrow">Sven Homes Maps</p>
+    <h1>Real estate maps for <em>Broward</em></h1>
+    <p class="lede">Interactive maps of Fort Lauderdale and Broward County: where the open houses are this weekend, and soon, what each neighborhood is really like. Made by Sven Koppány, a Fort Lauderdale Realtor.</p>
+    <div class="rule"></div>
+
+    <a class="feature" href="broward/open-houses/">
+      <div class="shot" role="img" aria-label="Map of Broward County with this weekend's open houses"></div>
+      <div class="body">
+        <span class="tag">Updated weekly</span>
+        <h2>Broward open houses this weekend</h2>
+        <p class="when" id="when">Every open house in Broward County on one map</p>
+        <p class="desc">Filter by day, time, price, buy or rent, and city. Mark the ones you'll visit, and the ones you'd like Sven to preview for you.</p>
+        <span class="go">Open the map <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+
+    <div class="next"><span class="dot"></span><span><strong>Coming next:</strong> Fort Lauderdale neighborhood maps, all 86 neighborhood association areas.</span></div>
+  </div>
 </main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>Sven Koppány, Realtor® · Lic. SL3608257 · Miranda Executive Realty, 2598 E Sunrise Blvd, Fort Lauderdale, FL 33304 · <a href="tel:+19542432410">(954) 243-2410</a> · Equal Housing Opportunity</p>
+    <p class="links"><a href="https://sven.homes" id="footSearch">Search homes</a><a href="https://sven.homes" id="footContact">Contact</a></p>
+  </div>
+</footer>
+
+<script src="assets/js/config.js?v=202612181805"></script>
+<script>
+(function () {
+  var S = window.SVEN, src = { utm_medium: "maps-home" };
+  ["brandLink", "searchLink", "footSearch"].forEach(function (id) { document.getElementById(id).href = S.withSource(S.mainSite, src); });
+  ["contactLink", "footContact"].forEach(function (id) { document.getElementById(id).href = S.withSource(S.contactUrl, src); });
+  // Keep utm tags when moving on to a map, so Boldtrail still sees where the visitor came from.
+  var q = new URLSearchParams(location.search), keep = new URLSearchParams();
+  q.forEach(function (v, k) { if (k.indexOf("utm_") === 0) keep.set(k, v); });
+  if (keep.toString()) document.querySelectorAll("a.feature").forEach(function (a) { a.href += "?" + keep.toString(); });
+  fetch("data/open-houses/latest.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
+    var f = function (iso) { return new Date(iso + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" }); };
+    document.getElementById("when").textContent = "Saturday " + f(d.saturday) + " & Sunday " + f(d.sunday) + " · " + d.count + " open houses";
+  }).catch(function () {});
+})();
+</script>
 </body>
 </html>
