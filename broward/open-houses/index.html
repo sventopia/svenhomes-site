@@ -39,7 +39,8 @@
   .twin{display:flex;gap:.35rem;align-items:center}.twin span{color:var(--muted)}
   .summary{display:flex;justify-content:space-between;align-items:center;padding:.55rem 1rem;font-size:.9rem;color:var(--muted);border-bottom:1px solid var(--line)}
   .summary button{border:0;background:none;color:var(--cobalt);cursor:pointer;padding:0}
-  .list{flex:1;overflow:auto;padding:.5rem .75rem 1rem;margin:0;list-style:none}
+  .scroll{flex:1;overflow:auto;min-height:0}
+  .list{padding:.5rem .75rem .5rem;margin:0;list-style:none}
   .card{display:grid;grid-template-columns:96px 1fr;gap:.7rem;padding:.55rem;border-radius:var(--radius);cursor:pointer;border:1px solid transparent}
   .card:hover,.card.active{background:#fff;border-color:var(--line)}
   .card img{width:96px;height:72px;object-fit:cover;border-radius:8px;background:var(--sand)}
@@ -49,10 +50,10 @@
   .times{display:flex;flex-wrap:wrap;gap:.25rem;margin-top:.25rem}
   .t{font-size:.75rem;padding:.1rem .45rem;border-radius:999px;color:#fff;white-space:nowrap}
   .t.sat{background:var(--sat)}.t.sun{background:var(--sun);color:var(--atlantic)}
-  .cta-box{margin:.75rem;padding:.9rem 1rem;border-radius:var(--radius);background:var(--atlantic);color:var(--ivory)}
-  .cta-box p{margin:0 0 .6rem;font-size:.95rem}
-  .cta-box a{display:inline-block;background:var(--ochre);color:var(--atlantic);font-weight:600;text-decoration:none;padding:.5rem .9rem;border-radius:999px}
-  .panel-foot{padding:.75rem 1rem 1rem;border-top:1px solid var(--line)}
+  .cta-row{display:flex;align-items:center;gap:.6rem;margin:.35rem 0;padding:.55rem .7rem;border-radius:var(--radius);background:var(--sand);font-size:.88rem;line-height:1.3}
+  .cta-row a{margin-left:auto;flex:none;background:var(--atlantic);color:var(--ivory);font-weight:600;text-decoration:none;padding:.35rem .75rem;border-radius:999px;font-size:.85rem}
+  .panel-foot{padding:.5rem 1rem 1.25rem;border-top:1px solid var(--line);margin-top:.5rem}
+  .mapnote{position:absolute;right:10px;bottom:28px;z-index:2;background:rgba(252,250,246,.9);border-radius:6px;padding:.15rem .45rem;font-size:.7rem;color:var(--muted)}
   #map{min-height:0;position:relative}
   .legend{position:absolute;left:10px;bottom:28px;background:rgba(252,250,246,.95);border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;font-size:.8rem;display:flex;gap:.7rem;z-index:2}
   .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.3rem;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
@@ -75,6 +76,7 @@
     .toggle{display:block;margin:.4rem auto 0;width:44px;height:5px;border-radius:3px;background:var(--line);border:0;cursor:pointer}
     .panel-head{padding-top:.4rem}
     .legend{bottom:142px}
+    .mapnote{display:none}
   }
 </style>
 </head>
@@ -118,14 +120,12 @@
     </div>
 
     <div class="summary"><span id="count">Loading…</span><button id="reset" type="button">Reset</button></div>
-    <ul class="list" id="list"></ul>
-    <div class="cta-box">
-      <p>Want this list every week, or help picking which ones are worth your Saturday?</p>
-      <a id="ctaLink" href="https://sven.homes">Ask Sven</a>
+    <div class="scroll" id="scroll">
+      <ul class="list" id="list"></ul>
+      <div class="panel-foot disclaimer" id="disclaimer"></div>
     </div>
-    <div class="panel-foot disclaimer" id="disclaimer"></div>
   </aside>
-  <div id="map"><div class="legend"><span><i style="background:var(--sat)"></i>Saturday</span><span><i style="background:var(--sun)"></i>Sunday</span><span><i style="background:var(--both)"></i>Both days</span></div></div>
+  <div id="map"><div class="mapnote" id="mapnote"></div><div class="legend"><span><i style="background:var(--sat)"></i>Saturday</span><span><i style="background:var(--sun)"></i>Sunday</span><span><i style="background:var(--both)"></i>Both days</span></div></div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>

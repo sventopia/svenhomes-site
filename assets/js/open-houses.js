@@ -133,7 +133,6 @@
     $("brandLink").href = S.withSource(S.mainSite, src);
     $("searchLink").href = S.withSource(S.mainSite, src);
     $("contactLink").href = S.withSource(S.contactUrl, src);
-    $("ctaLink").href = S.withSource(S.contactUrl, Object.assign({ utm_content: "weekly-list" }, src));
   }
 
   // ---------- render ----------
@@ -147,14 +146,15 @@
   function renderList() {
     const ul = $("list");
     if (!shown.length) { ul.innerHTML = `<li class="empty">No open houses match. Try widening the filters.</li>`; return; }
-    ul.innerHTML = shown.map((l, i) => `
+    const cta = `<li class="cta-row"><span>Want this list every week, or help picking which ones are worth your Saturday?</span><a href="${esc(S.withSource(S.contactUrl, { utm_medium: "map", utm_campaign: "open-houses", utm_content: "weekly-list" }))}">Ask Sven</a></li>`;
+    ul.innerHTML = shown.map((l, i) => (i === 8 ? cta : "") + `
       <li class="card" data-i="${i}">
         <img loading="lazy" src="${esc(l.photo || "")}" alt="">
         <div><div class="price">${fullPrice(l)}</div>
           <div class="addr">${esc(title(l.address))}, ${esc(l.city)}</div>
           <div class="meta">${esc(facts(l))}${facts(l) ? " · " : ""}${esc(l.type || "")}</div>
           <div class="times">${timesHtml(l)}</div></div>
-      </li>`).join("");
+      </li>`).join("") + (shown.length <= 8 ? cta : "");
   }
   function popupHtml(l) {
     const st = l.status && l.status !== "Active" ? `<span class="status">${esc(l.status)}</span>` : "";
@@ -250,6 +250,7 @@
       <p>Open-house times are set by listing agents and can change. Confirm before you go.</p>
       <p>Listing information is provided by the Southeast Florida MLS (Miami REALTORS® and BeachesMLS) via IDX and is deemed reliable but not guaranteed. Updated ${esc(upd)}. Listings are shown courtesy of the listing brokerage named on each one.</p>
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
+    $("mapnote").textContent = `MLS data via IDX · Updated ${upd}`;
     wire(); initMap(); update(false);
   }).catch((err) => { $("count").textContent = "Could not load this weekend's open houses."; console.error(err); });
 })();
