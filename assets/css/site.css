@@ -24,7 +24,15 @@ button,select,input{font:inherit;color:inherit}
 .site-header nav a:hover{background:rgba(255,255,255,.1)}
 .site-header nav a.cta{background:var(--ochre);color:var(--atlantic);font-weight:600}
 .site-header nav a.cta:hover{background:#efb57a}
-@media (max-width:640px){.site-header nav a.hide-sm{display:none}.site-header{gap:.7rem}.site-header .brokerage{font-size:.62rem;letter-spacing:.1em;padding-left:.7rem;max-width:8.5rem}}
+@media (max-width:640px){
+  .site-header nav a.hide-sm{display:none}
+  .site-header{gap:.6rem;padding:0 .75rem}
+  .site-header .brand img{height:36px}
+  .site-header .brokerage{font-size:.78rem;font-weight:700;letter-spacing:.06em;line-height:1.2;color:var(--ivory);
+    padding-left:.6rem;border-left-width:2px;max-width:9.5rem}
+  .site-header nav a.cta{font-size:.85rem;padding:.4rem .65rem}
+}
+@media (max-width:350px){.site-header .brokerage{font-size:.7rem;max-width:8rem}}
 
 /* Simple pages */
 .page{max-width:48rem;margin:2rem auto;padding:0 1rem}
