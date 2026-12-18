@@ -53,10 +53,14 @@
   .cta-row{display:flex;align-items:center;gap:.6rem;margin:.35rem 0;padding:.55rem .7rem;border-radius:var(--radius);background:var(--sand);font-size:.88rem;line-height:1.3}
   .cta-row a{margin-left:auto;flex:none;background:var(--atlantic);color:var(--ivory);font-weight:600;text-decoration:none;padding:.35rem .75rem;border-radius:999px;font-size:.85rem}
   .panel-foot{padding:.5rem 1rem 1.25rem;border-top:1px solid var(--line);margin-top:.5rem}
-  .mapnote{position:absolute;right:10px;bottom:28px;z-index:2;background:rgba(252,250,246,.9);border-radius:6px;padding:.15rem .45rem;font-size:.7rem;color:var(--muted)}
+  .mapnote{position:absolute;right:10px;bottom:28px;z-index:2;background:rgba(13,42,71,.85);border-radius:6px;padding:.15rem .45rem;font-size:.7rem;color:var(--sand)}
+  .maplibregl-ctrl-attrib{background:rgba(13,42,71,.75)!important;color:var(--sand)}.maplibregl-ctrl-attrib a{color:var(--sand)!important}
   #map{min-height:0;position:relative}
-  .legend{position:absolute;left:10px;bottom:28px;background:rgba(252,250,246,.95);border:1px solid var(--line);border-radius:8px;padding:.4rem .6rem;font-size:.8rem;display:flex;gap:.7rem;z-index:2}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.3rem;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+  :root{--sat:#6FB1EA;--both:#FCFAF6}
+  #map{background:#10304f}
+  .t.sat{color:var(--atlantic)!important}.t.both{background:var(--both)}
+  .legend{position:absolute;left:10px;bottom:28px;background:rgba(13,42,71,.88);color:var(--ivory);border:1px solid rgba(233,216,190,.25);border-radius:8px;padding:.4rem .6rem;font-size:.8rem;display:flex;gap:.7rem;z-index:2}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:.3rem;vertical-align:-1px;border:2px solid #0d2a47;box-shadow:0 0 0 1px rgba(233,216,190,.4)}
   .maplibregl-popup-content{padding:0;border-radius:var(--radius);overflow:hidden;font-family:inherit;width:270px}
   .pop img{width:100%;height:150px;object-fit:cover;display:block;background:var(--sand)}
   .pop .body{padding:.6rem .75rem .75rem}
@@ -237,6 +241,7 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="../../assets/js/config.js"></script>
+<script src="../../assets/js/map-theme.js"></script>
 <script>window.OH_DATA = "../../data/open-houses/latest.json";</script>
 <script src="../../assets/js/open-houses.js"></script>
 </body>

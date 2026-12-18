@@ -19,7 +19,7 @@ window.SVEN = {
   consentText: "By sending this, I agree that Sven Koppány of Miranda Executive Realty may contact me by call, text or email about these homes and related real estate services, including automated texts. Consent isn't a condition of any purchase. Message and data rates may apply. Reply STOP to opt out.",
   brokerage: "Miranda Executive Realty",
   brokerageAddress: "2598 E Sunrise Blvd, Fort Lauderdale, FL 33304",
-  mapStyle: "https://tiles.openfreemap.org/styles/positron",
+  mapStyle: "https://tiles.openfreemap.org/styles/fiord",
 };
 
 // Keep utm_* tags from the arriving link on every outbound link, so Boldtrail sees the source.

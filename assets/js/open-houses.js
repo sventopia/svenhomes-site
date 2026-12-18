@@ -210,22 +210,24 @@
     map = new maplibregl.Map({ container: "map", style: S.mapStyle, center: [-80.2, 26.13], zoom: 9.6, attributionControl: { compact: true } });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
+    map.on("style.load", () => SVEN.applyMapTheme(map));
+    const T = SVEN.mapTheme;
     map.on("load", () => {
       map.addSource("oh", { type: "geojson", data: geojson(), cluster: true, clusterRadius: 38, clusterMaxZoom: 13 });
       map.addLayer({ id: "clusters", type: "circle", source: "oh", filter: ["has", "point_count"],
-        paint: { "circle-color": "#17416A", "circle-opacity": 0.88, "circle-stroke-color": "#FCFAF6", "circle-stroke-width": 2,
+        paint: { "circle-color": T.cluster, "circle-opacity": 0.92, "circle-stroke-color": "rgba(233,216,190,0.35)", "circle-stroke-width": 5,
           "circle-radius": ["step", ["get", "point_count"], 15, 10, 19, 30, 24] } });
       map.addLayer({ id: "cluster-count", type: "symbol", source: "oh", filter: ["has", "point_count"],
         layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 13, "text-font": ["Noto Sans Bold"] },
-        paint: { "text-color": "#FCFAF6" } });
+        paint: { "text-color": T.clusterText } });
       map.addLayer({ id: "points", type: "circle", source: "oh", filter: ["!", ["has", "point_count"]],
         paint: { "circle-radius": ["match", ["get", "pick"], "", 8, 12],
-          "circle-stroke-color": ["match", ["get", "pick"], "", "#fff", "#17416A"],
+          "circle-stroke-color": ["match", ["get", "pick"], "", T.pinStroke, "#FCFAF6"],
           "circle-stroke-width": ["match", ["get", "pick"], "", 2, 3],
-          "circle-color": ["match", ["get", "day"], "sat", "#246EAC", "sun", "#E5A663", "#17416A"] } });
+          "circle-color": ["match", ["get", "day"], "sat", T.pinSat, "sun", T.pinSun, T.pinBoth] } });
       map.addLayer({ id: "pick-label", type: "symbol", source: "oh", filter: ["all", ["!", ["has", "point_count"]], ["!=", ["get", "pick"], ""]],
         layout: { "text-field": ["match", ["get", "pick"], "sven", "S", "go", "Me", ""], "text-size": 10, "text-font": ["Noto Sans Bold"], "text-allow-overlap": true },
-        paint: { "text-color": "#fff", "text-halo-color": "#17416A", "text-halo-width": 1 } });
+        paint: { "text-color": T.clusterText, "text-halo-color": "#FCFAF6", "text-halo-width": 0.5 } });
       map.on("click", "clusters", async (e) => {
         const f = e.features[0];
         const z = await map.getSource("oh").getClusterExpansionZoom(f.properties.cluster_id);
