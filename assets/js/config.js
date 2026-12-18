@@ -13,10 +13,10 @@ window.SVEN = {
   // Tokens: {mls} = Boldtrail feed number (43 Miami, 793 Beaches), {id} = MLS number, {slug} = address-city-FL-zip.
   listingUrl: "https://sven.mymxrealty.com/property/{mls}-{id}-{slug}",
   email: "welcome@sven.homes",
-  // Cloudflare Worker that creates the Boldtrail contact. null = the form opens a pre-filled text (phone) or email (desktop).
-  leadEndpoint: null, // "https://leads.sven.homes" once the Worker is live
+  // Cloudflare Worker that creates the Boldtrail contact. Set to null to fall back to a pre-filled text (phone) or email (desktop).
+  leadEndpoint: "https://leads.sven.homes", // Cloudflare Worker maps-leads (private repo sven-homes/workers/maps-leads)
   turnstileSiteKey: "0x4AAAAAAG2kJhPbO8V6x6Xr",
-  // DRAFT: needs Sven's / the broker's approval before public launch.
+  // Approved by Sven on 2026-12-18.
   consentText: "By sending this, I agree that Sven Koppány of Miranda Executive Realty may contact me by call, text or email about these homes and related real estate services, including automated texts. Consent isn't a condition of any purchase. Message and data rates may apply. Reply STOP to opt out.",
   brokerage: "Miranda Executive Realty",
   brokerageAddress: "2598 E Sunrise Blvd, Fort Lauderdale, FL 33304",
