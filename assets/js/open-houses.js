@@ -9,6 +9,7 @@
 
   const state = { day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, city: "" };
   let all = [], shown = [], map, popup, data, byId = {};
+  let setView = () => {}, isMobile = () => false;
   let picks = {}; // MLS id -> "go" | "sven"
 
   // ---------- formatting ----------
@@ -129,7 +130,20 @@
     $("reset").onclick = () => {
       Object.assign(state, { day: "all", deal: "sale", from: 420, to: 1200, pmin: 0, pmax: 0, beds: 0, city: "" }); state.type.clear(); update(true);
     };
-    $("toggle").onclick = () => $("panel").classList.toggle("open");
+    const mobile = () => matchMedia("(max-width: 820px)").matches;
+    setView = (v) => {
+      document.body.classList.toggle("view-list", v === "list");
+      document.querySelectorAll("#m-view button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === v));
+      if (v === "map" && map) setTimeout(() => map.resize(), 30);
+    };
+    isMobile = mobile;
+    $("m-view").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); });
+    $("m-filters").onclick = () => {
+      const open = !document.body.classList.contains("filters-open");
+      document.body.classList.toggle("filters-open", open);
+      $("m-filters").setAttribute("aria-expanded", open);
+      if (open) { setView("list"); $("scroll").scrollTop = 0; }
+    };
     const src = { utm_medium: "map", utm_campaign: "open-houses" };
     $("brandLink").href = S.withSource(S.mainSite, src);
     $("searchLink").href = S.withSource(S.mainSite, src);
@@ -189,8 +203,7 @@
     if (!list.length) return;
     const b = new maplibregl.LngLatBounds();
     list.forEach((l) => b.extend([l.lng, l.lat]));
-    const mobile = innerWidth <= 820;
-    map.fitBounds(b, { padding: mobile ? { top: 40, bottom: 170, left: 30, right: 30 } : 50, maxZoom: 14, duration: 600 });
+    map.fitBounds(b, { padding: isMobile() ? 30 : 50, maxZoom: 14, duration: 600 });
   }
   function update(refit) {
     shown = all.filter(matches).sort((a, b) => {
@@ -199,6 +212,7 @@
     });
     syncControls(); writeUrl();
     $("count").textContent = `${shown.length} of ${all.length} open houses`;
+    $("m-count").textContent = `${shown.length} of ${all.length}`;
     renderList();
     if (popup) popup.remove();
     const src = map && map.getSource("oh");
@@ -243,7 +257,7 @@
     $("list").addEventListener("click", (e) => {
       if (e.target.closest(".pick")) return;
       const c = e.target.closest(".card"); if (!c) return;
-      if (innerWidth <= 820) $("panel").classList.remove("open");
+      if (isMobile()) { setView("map"); setTimeout(() => openPopup(+c.dataset.i, true), 60); return; }
       openPopup(+c.dataset.i, true);
     });
   }
@@ -265,6 +279,8 @@
     const go = pickList("go").length, sv = pickList("sven").length;
     const bar = $("pickbar");
     bar.hidden = !(go + sv);
+    document.body.classList.toggle("has-picks", !!(go + sv));
+    if (map) setTimeout(() => map.resize(), 30);
     $("pickcount").textContent = [sv ? `${sv} for Sven to preview` : "", go ? `${go} I'll visit` : ""].filter(Boolean).join(" · ");
     const src = map && map.getSource("oh"); if (src) src.setData(geojson());
   }
