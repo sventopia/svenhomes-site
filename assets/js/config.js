@@ -43,3 +43,44 @@ window.SVEN.withSource = function (url, extra) {
 window.SVEN.wireHeader = function (extra) {
   document.querySelectorAll("a[data-bt]").forEach(function (a) { a.href = window.SVEN.withSource(window.SVEN.boldtrail + a.dataset.bt, extra); });
 };
+
+// ---------- Site navigation ----------
+// Every map is listed here once; the header's "Maps" menu (and the phone "Menu") is built from it on every page.
+window.SVEN.maps = [
+  { path: "broward/open-houses/", label: "Broward open houses", note: "This weekend, updated every 6 hours" },
+  { path: "south-florida/cities/", label: "South Florida cities & towns", note: "Palm Beach, Broward, Miami-Dade" },
+];
+// Site root, from where this file is served (assets/js/config.js), so links work from any page depth.
+window.SVEN.root = (function () {
+  try { return new URL("../../", document.currentScript.src).href; } catch (e) { return location.origin + "/"; }
+})();
+// Internal links keep only the visitor's own utm tags (no utm_source=maps: they haven't left the maps yet).
+window.SVEN.keepUtm = function (url) {
+  const u = new URL(url, location.href);
+  for (const [k, v] of new URLSearchParams(location.search)) if (k.startsWith("utm_")) u.searchParams.set(k, v);
+  return u.toString();
+};
+window.SVEN.buildNav = function () {
+  const nav = document.querySelector(".site-header nav");
+  if (!nav || nav.querySelector(".navmenu")) return;
+  const S = window.SVEN, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const here = location.pathname.replace(/index\.html$/, "");
+  const item = (path, label, note) => {
+    const href = S.root + path, cur = new URL(href).pathname === here;
+    return `<a href="${esc(S.keepUtm(href))}"${cur ? ' aria-current="page" class="cur"' : ""}><span class="nt">${esc(label)}</span>${note ? `<span class="ns">${esc(note)}</span>` : ""}</a>`;
+  };
+  // On phones the Boldtrail links (hidden in the bar) move into this menu.
+  const bt = [...nav.querySelectorAll("a.hide-md")].map((a) => `<a class="only-sm" data-bt="${esc(a.dataset.bt)}" href="${esc(a.href)}"><span class="nt">${esc(a.textContent)}</span></a>`).join("");
+  const box = document.createElement("div");
+  box.className = "navmenu";
+  box.innerHTML = `<button type="button" aria-expanded="false" aria-haspopup="true"><span class="w">Maps</span><span class="n">Menu</span><svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    <div class="navpanel" hidden><div class="nh">Maps</div>${item("", "All maps")}${S.maps.map((m) => item(m.path, m.label, m.note)).join("")}${bt ? `<div class="nh only-sm">Sven's site</div>${bt}` : ""}</div>`;
+  nav.insertBefore(box, nav.firstChild);
+  const btn = box.querySelector("button"), panel = box.querySelector(".navpanel");
+  const set = (open) => { panel.hidden = !open; btn.setAttribute("aria-expanded", open); };
+  btn.addEventListener("click", (e) => { e.stopPropagation(); set(panel.hidden); });
+  document.addEventListener("click", (e) => { if (!box.contains(e.target)) set(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+};
+// config.js loads at the end of <body>, so the header is already there; pages call wireHeader() afterwards for utm tags.
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", window.SVEN.buildNav); else window.SVEN.buildNav();
