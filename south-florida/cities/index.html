@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612191423">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612191436">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
@@ -38,7 +38,8 @@
   .panel-foot{padding:.75rem 1rem 1.25rem;border-top:1px solid var(--line)}
   #map{min-height:0;position:relative;background:#10304f}
   .maplibregl-ctrl-attrib{background:rgba(13,42,71,.75)!important;color:var(--sand)}.maplibregl-ctrl-attrib a{color:var(--sand)!important}
-  .maplibregl-popup-content{padding:0;border-radius:var(--radius);overflow:hidden;width:280px}
+  .maplibregl-popup-content{padding:0;border-radius:var(--radius);overflow:hidden auto;width:280px;max-height:calc(100vh - 260px)}
+  .maplibregl-popup{z-index:6}
   .maplibregl-popup-close-button{font-size:20px;padding:2px 8px;color:var(--muted)}
   .info,.legend,.maplibregl-popup-content{font-family:"Outfit",system-ui,-apple-system,sans-serif}
   .info{padding:.85rem 1rem 1rem;color:var(--ink)}
@@ -61,7 +62,9 @@
   .towns .go{margin-left:auto;font-size:1.5rem;color:var(--muted);line-height:1}
   .info .cty{color:var(--muted);font-size:.82rem}
   .info .hl{margin-top:.5rem;max-height:7.2em;overflow:auto;font-size:.85rem}
-  .info .oh{display:block;margin-top:.6rem;font-weight:600;color:var(--cobalt);text-decoration:none;font-size:.9rem}
+  .info .more{margin-top:.7rem;padding-top:.6rem;border-top:1px solid rgba(23,65,106,.12)}
+  .info .mh{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:.2rem}
+  .info .oh{display:block;margin-top:.3rem;font-weight:600;color:var(--cobalt);text-decoration:none;font-size:.9rem}
   .info .oh:hover{text-decoration:underline}
   .info .sub a{color:inherit}
   .legend i.ln{width:16px;height:0;border-top:3px solid #E9D8BE;border-radius:0;vertical-align:3px}
@@ -135,8 +138,8 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="../../assets/js/config.js?v=202612191423"></script>
-<script src="../../assets/js/map-theme.js?v=202612191423"></script>
-<script src="../../assets/js/cities.js?v=202612191423"></script>
+<script src="../../assets/js/config.js?v=202612191436"></script>
+<script src="../../assets/js/map-theme.js?v=202612191436"></script>
+<script src="../../assets/js/cities.js?v=202612191436"></script>
 </body>
 </html>

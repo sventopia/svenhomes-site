@@ -47,12 +47,12 @@
     const hoodList = hl.length ? `<div class="bd hl"><b>${hl.length} neighborhoods:</b> ${hl.map((h) => `<a href="?town=${p.slug}&hood=${h.slug}" data-hood="${h.id}">${esc(h.name)}</a>`).join(", ")}</div>` : "";
     return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)} · ${SHORT[p.county]} County · ${area(p)}</div><div class="bd">${borders}</div>${hoodList}${ohLink(p.slug, "", p.name)}${ask}</div>`;
   }
-  // Link to this weekend's open houses there (the open-house map covers Broward).
+  // "Maps for this place": every other map that covers it (SVEN.maps in config.js), opened at this town or neighborhood.
   function ohLink(town, hood, name) {
-    const t = bySlug[town]; if (!t || t.county !== "broward") return "";
-    const u = new URL(S.root + "broward/open-houses/");
-    u.searchParams.set("town", town); if (hood) u.searchParams.set("hood", hood);
-    return `<a class="oh" href="${esc(S.keepUtm(u.href))}">Open houses in ${esc(name)} this weekend →</a>`;
+    const t = bySlug[town]; if (!t) return "";
+    const l = S.mapsFor(town, t.county, hood);
+    if (!l.length) return "";
+    return `<div class="more"><div class="mh">Maps for ${esc(name)}</div>${l.map((x) => `<a class="oh" href="${esc(x.href)}">${esc(x.map.place.replace("{name}", name))} →</a>`).join("")}</div>`;
   }
   function hoodHtml(h) {
     const sw = `<span class="sw" style="background:${PALETTE[h.color % PALETTE.length]}"></span>`;
@@ -213,7 +213,8 @@
       sheet.querySelector(".sheet-x").onclick = () => popup && popup.remove();
       popup = { remove() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("pop-open"); popup = null; deselect(); } };
     } else {
-      popup = new maplibregl.Popup({ offset: 6, maxWidth: "300px" }).setLngLat(at).setHTML(html).addTo(map);
+      // The card opens to the right of the place: the fit leaves room there.
+      popup = new maplibregl.Popup({ offset: 10, maxWidth: "300px", anchor: "left" }).setLngLat(at).setHTML(html).addTo(map);
       popup.on("close", () => { popup = null; deselect(); });
     }
   }

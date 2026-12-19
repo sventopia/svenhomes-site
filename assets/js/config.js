@@ -46,10 +46,27 @@ window.SVEN.wireHeader = function (extra) {
 
 // ---------- Site navigation ----------
 // Every map is listed here once; the header's "Maps" menu (and the phone "Menu") is built from it on every page.
+// Every map on the site. The navbar menu lists them; town and neighborhood cards on the cities map (the hub) list
+// the ones that cover that place under "Maps for this place". A map that accepts ?town=<slug>&hood=<slug> opens
+// straight at the place. To add a map: one entry here.
+//   covers: { counties: [...] } and/or { towns: [...] } (town slugs); omit for all of South Florida
+//   place: the card line, with {name} for the town or neighborhood; hoods: true if it takes ?hood=
 window.SVEN.maps = [
-  { path: "broward/open-houses/", label: "Broward open houses", note: "This weekend, updated every 6 hours" },
-  { path: "south-florida/cities/", label: "South Florida cities & towns", note: "Palm Beach, Broward, Miami-Dade" },
+  { path: "south-florida/cities/", label: "South Florida cities & towns", note: "Towns and neighborhoods in Palm Beach, Broward, Miami-Dade", hub: true },
+  { path: "broward/open-houses/", label: "Broward open houses", note: "This weekend, updated every 6 hours",
+    covers: { counties: ["broward"] }, place: "Open houses in {name} this weekend", hoods: true },
 ];
+// The maps that cover a place (a town slug and its county; hood slug optional), with links that open at it.
+window.SVEN.mapsFor = function (town, county, hood) {
+  return window.SVEN.maps.filter((m) => !m.hub && m.place && (!m.covers ||
+    (m.covers.counties || []).includes(county) || (m.covers.towns || []).includes(town)))
+    .map((m) => {
+      const u = new URL(window.SVEN.root + m.path);
+      u.searchParams.set("town", town);
+      if (hood && m.hoods) u.searchParams.set("hood", hood);
+      return { map: m, href: window.SVEN.keepUtm(u.href) };
+    });
+};
 // Site root, from where this file is served (assets/js/config.js), so links work from any page depth.
 window.SVEN.root = (function () {
   try { return new URL("../../", document.currentScript.src).href; } catch (e) { return location.origin + "/"; }

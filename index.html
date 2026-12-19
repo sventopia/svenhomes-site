@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/dog_cobalt.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/site.css?v=202612191423">
+<link rel="stylesheet" href="assets/css/site.css?v=202612191436">
 <style>
   :root{--deep:#0b2440;--deep2:#10304f}
   html,body{background:var(--deep);height:auto}
@@ -34,6 +34,22 @@
   h1 em{font-style:normal;color:var(--sand)}
   .lede{font-size:clamp(1.05rem,1.6vw,1.25rem);line-height:1.55;color:rgba(252,250,246,.78);max-width:40rem;margin:1.25rem 0 0}
   .rule{width:64px;height:2px;background:var(--ochre);margin:2.5rem 0}
+  .find{position:relative;max-width:40rem;margin:2rem 0 0}
+  .find input{width:100%;font:inherit;font-size:1.15rem;padding:1rem 1.25rem 1rem 3.1rem;border-radius:999px;border:1px solid rgba(233,216,190,.35);
+    background:rgba(252,250,246,.97) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' fill='none' stroke='%2317416A' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='9.5' cy='9.5' r='6.5'/%3E%3Cpath d='M14.5 14.5 20 20'/%3E%3C/svg%3E") 1.1rem center no-repeat;
+    color:var(--ink);box-shadow:0 20px 40px -24px rgba(0,0,0,.7)}
+  .find input:focus{outline:3px solid rgba(229,166,99,.6);outline-offset:2px}
+  .sugg{position:absolute;left:0;right:0;top:calc(100% + .4rem);z-index:5;list-style:none;margin:0;padding:.35rem;border-radius:16px;background:var(--ivory);
+    box-shadow:0 24px 48px -16px rgba(0,0,0,.6);max-height:22rem;overflow:auto}
+  .sugg[hidden]{display:none}
+  .sugg a{display:flex;justify-content:space-between;gap:1rem;padding:.65rem .9rem;border-radius:10px;color:var(--ink);text-decoration:none}
+  .sugg a b{font-weight:600}
+  .sugg a span{color:#6b7b8c;font-size:.88rem;white-space:nowrap}
+  .sugg a:hover,.sugg a.on{background:rgba(229,166,99,.2)}
+  .chips{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 2.5rem}
+  .chips a{color:var(--sand);text-decoration:none;font-size:.92rem;padding:.4rem .85rem;border-radius:999px;border:1px solid rgba(233,216,190,.28)}
+  .chips a:hover{border-color:var(--ochre);color:var(--ivory)}
+  .sec{color:var(--sand);text-transform:uppercase;letter-spacing:.14em;font-size:.78rem;font-weight:600;margin:2.75rem 0 1rem}
 
   .feature{display:grid;grid-template-columns:1.35fr 1fr;border-radius:18px;overflow:hidden;text-decoration:none;color:inherit;
     background:linear-gradient(135deg,rgba(23,65,106,.55),rgba(13,42,71,.75));border:1px solid rgba(233,216,190,.16);
@@ -87,32 +103,42 @@
   <div class="wrap">
     <p class="eyebrow">Sven Homes Maps</p>
     <h1>Maps for Fort Lauderdale and the greater <em>Miamiverse</em></h1>
-    <p class="lede">Interactive maps of Fort Lauderdale and South Florida: where the open houses are this weekend, and soon, what each neighborhood is really like. Made by Sven Koppány, a Fort Lauderdale Realtor with Miranda Executive Realty.</p>
-    <div class="rule"></div>
-
+    <p class="lede">Start with a place: every city and town in Palm Beach, Broward and Miami-Dade, down to the neighborhood. Then see it on every map. Made by Sven Koppány, a Fort Lauderdale Realtor with Miranda Executive Realty.</p>
+    <form class="find" role="search" onsubmit="return false">
+      <input id="q" type="search" placeholder="Find a town or neighborhood" autocomplete="off" aria-label="Find a town or neighborhood" aria-controls="sugg" aria-autocomplete="list">
+      <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+    </form>
+    <div class="chips" id="chips">
+      <a href="south-florida/cities/?town=fort-lauderdale">Fort Lauderdale</a>
+      <a href="south-florida/cities/?town=fort-lauderdale&amp;hood=victoria-park">Victoria Park</a>
+      <a href="south-florida/cities/?town=wilton-manors">Wilton Manors</a>
+      <a href="south-florida/cities/?town=hollywood&amp;hood=hollywood-lakes">Hollywood Lakes</a>
+      <a href="south-florida/cities/?town=pompano-beach">Pompano Beach</a>
+      <a href="south-florida/cities/">All 104 towns →</a>
+    </div>
+    <a class="feature" href="south-florida/cities/">
+      <div class="shot" role="img" aria-label="Map of Palm Beach, Broward and Miami-Dade counties with their cities and towns in color" style="background-image:url('assets/img/og-south-florida-cities.png');background-size:contain;background-repeat:no-repeat;background-color:#0d2a47"></div>
+      <div class="body">
+        <span class="tag">Start here</span>
+        <h2>South Florida cities, towns and neighborhoods</h2>
+        <p class="when" id="hubWhen">Palm Beach, Broward and Miami-Dade: all 104 towns on one map</p>
+        <p class="desc">See where each town and neighborhood is, where its lines run and what it borders. Tap a place to open every other map at that spot.</p>
+        <span class="go">Open the map <span aria-hidden="true">→</span></span>
+      </div>
+    </a>
+    <p class="sec">Maps by topic</p>
     <a class="feature" href="broward/open-houses/">
       <div class="shot" role="img" aria-label="Map of Broward County with this weekend's open houses"></div>
       <div class="body">
         <span class="tag">Updated weekly</span>
         <h2>Broward open houses this weekend</h2>
         <p class="when" id="when">Every open house in Broward County on one map</p>
-        <p class="desc">Filter by day, time, price, buy or rent, and city. Mark the ones you'll visit, and the ones you'd like Sven to preview for you.</p>
+        <p class="desc">Filter by day, time, price, buy or rent, town and neighborhood. Mark the ones you'll visit, and the ones you'd like Sven to preview for you.</p>
         <span class="go">Open the map <span aria-hidden="true">→</span></span>
       </div>
     </a>
 
-    <a class="feature second" href="south-florida/cities/">
-      <div class="shot" role="img" aria-label="Map of Palm Beach, Broward and Miami-Dade counties with their cities and towns in color" style="background-image:url('assets/img/og-south-florida-cities.png')"></div>
-      <div class="body">
-        <span class="tag">New</span>
-        <h2>South Florida cities and towns</h2>
-        <p class="when">Palm Beach, Broward and Miami-Dade: all 104 on one map</p>
-        <p class="desc">See where each city, town and village is, where its boundaries run, and which towns it borders.</p>
-        <span class="go">Open the map <span aria-hidden="true">→</span></span>
-      </div>
-    </a>
-
-    <div class="next"><span class="dot"></span><span><strong>Coming next:</strong> Fort Lauderdale neighborhood maps, all 86 neighborhood association areas.</span></div>
+    <div class="next"><span class="dot"></span><span><strong>Coming next:</strong> more maps by topic, neighborhood by neighborhood.</span></div>
   </div>
 </main>
 
@@ -123,7 +149,7 @@
   </div>
 </footer>
 
-<script src="assets/js/config.js?v=202612191423"></script>
+<script src="assets/js/config.js?v=202612191436"></script>
 <script>
 (function () {
   var S = window.SVEN, src = { utm_medium: "maps-home" };
@@ -131,7 +157,40 @@
   // Keep utm tags when moving on to a map, so Boldtrail still sees where the visitor came from.
   var q = new URLSearchParams(location.search), keep = new URLSearchParams();
   q.forEach(function (v, k) { if (k.indexOf("utm_") === 0) keep.set(k, v); });
-  if (keep.toString()) document.querySelectorAll("a.feature").forEach(function (a) { a.href += "?" + keep.toString(); });
+  if (keep.toString()) document.querySelectorAll("a.feature, .chips a").forEach(function (a) { a.href = S.keepUtm(a.href); });
+
+  // Find a town or neighborhood: opens the cities map at it.
+  var places = [], input = document.getElementById("q"), ul = document.getElementById("sugg"), on = -1;
+  var norm = function (t) { return String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); };
+  var esc = function (t) { return String(t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var CTY = { "palm-beach": "Palm Beach County", broward: "Broward County", "miami-dade": "Miami-Dade County" };
+  Promise.all(["labels", "neighborhood-labels"].map(function (n) { return fetch("data/south-florida/" + n + ".geojson").then(function (r) { return r.json(); }); }))
+    .then(function (d) {
+      var towns = {};
+      d[0].features.forEach(function (f) { var p = f.properties; towns[p.slug] = p.name;
+        places.push({ name: p.name, sub: CTY[p.county], href: "south-florida/cities/?town=" + p.slug, n: norm(p.name), town: 1 }); });
+      d[1].features.forEach(function (f) { var p = f.properties, i = p.id.split("--");
+        places.push({ name: p.name, sub: "Neighborhood \u00b7 " + (towns[p.town] || ""), href: "south-florida/cities/?town=" + p.town + "&hood=" + i[1], n: norm(p.name) }); });
+      document.getElementById("hubWhen").textContent = "All " + d[0].features.length + " towns in Palm Beach, Broward and Miami-Dade, and " + d[1].features.length + " neighborhoods so far";
+    }).catch(function () {});
+  function show() {
+    var q = norm(input.value); on = -1;
+    if (!q) { ul.hidden = true; return; }
+    var hits = places.filter(function (p) { return p.n.indexOf(q) >= 0; })
+      .sort(function (a, b) { return (b.n.indexOf(q) === 0) - (a.n.indexOf(q) === 0) || (b.town || 0) - (a.town || 0) || a.name.localeCompare(b.name); }).slice(0, 8);
+    ul.innerHTML = hits.length ? hits.map(function (p) { return '<li role="option"><a href="' + esc(S.keepUtm(p.href)) + '"><b>' + esc(p.name) + "</b><span>" + esc(p.sub) + "</span></a></li>"; }).join("")
+      : '<li><a href="' + esc(S.keepUtm("south-florida/cities/")) + '"><b>No match</b><span>Browse the map \u2192</span></a></li>';
+    ul.hidden = false;
+  }
+  input.addEventListener("input", show);
+  input.addEventListener("focus", show);
+  input.addEventListener("keydown", function (e) {
+    var a = ul.querySelectorAll("a"); if (ul.hidden || !a.length) return;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); on = (on + (e.key === "ArrowDown" ? 1 : -1) + a.length) % a.length; a.forEach(function (x, i) { x.classList.toggle("on", i === on); }); }
+    else if (e.key === "Enter") { e.preventDefault(); location.href = a[Math.max(on, 0)].href; }
+    else if (e.key === "Escape") ul.hidden = true;
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".find")) ul.hidden = true; });
   fetch("data/open-houses/latest.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (d) {
     var f = function (iso) { return new Date(iso + "T12:00").toLocaleDateString("en-US", { month: "long", day: "numeric" }); };
     document.getElementById("when").textContent = "Saturday " + f(d.saturday) + " & Sunday " + f(d.sunday) + " · " + d.count + " open houses";
