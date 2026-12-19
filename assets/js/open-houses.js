@@ -176,7 +176,7 @@
     const c = l.firm_contact || "";
     const tel = /^[\d\s().+-]{10,}$/.test(c) ? `<a href="tel:${esc(c.replace(/[^\d+]/g, ""))}">${esc(c)}</a>` : /@/.test(c) ? `<a href="mailto:${esc(c)}">${esc(c)}</a>` : esc(c);
     const bm = String(l.mls) === "793" ? `<img class="bmls" src="${ASSET}img/beachesmls-mark.png" alt="BeachesMLS">` : "";
-    return `<div class="firm">${bm}Listed by ${esc(l.brokerage || "the listing brokerage")}${c ? " · " + tel : ""}</div>`;
+    return `<div class="firm">${bm}Listed by ${esc(l.brokerage || "the listing brokerage")}${c ? `<span class="fc">${tel}</span>` : ""}</div>`;
   }
   function pickHtml(l) {
     const p = picks[l.id];
@@ -202,8 +202,22 @@
     document.querySelectorAll(".card.active").forEach((c) => c.classList.remove("active"));
     const card = document.querySelector(`.card[data-i="${i}"]`);
     if (card) { card.classList.add("active"); card.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-    if (fly) map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 14), speed: 1.4 });
+    // Phones: the listing opens as a bottom sheet over the map (always fully on screen), and the map centres the pin
+    // in the part of the map still visible above the sheet. Desktop: a normal map popup.
+    const phone = window.matchMedia("(max-width:820px)").matches;
     if (popup) popup.remove();
+    if (phone) {
+      const sheet = $("sheet");
+      sheet.innerHTML = `<button type="button" class="sheet-x" aria-label="Close">×</button>${popupHtml(l)}`;
+      sheet.hidden = false; document.body.classList.add("pop-open");
+      sheet.querySelector(".sheet-x").onclick = () => popup && popup.remove();
+      popup = { remove() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("pop-open"); popup = null; } };
+      const up = [0, -Math.round(Math.min(sheet.offsetHeight, map.getContainer().clientHeight * 0.75) / 2)];
+      if (fly) map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 14), speed: 1.4, offset: up });
+      else map.easeTo({ center: [l.lng, l.lat], offset: up, duration: 400 });
+      return;
+    }
+    if (fly) map.flyTo({ center: [l.lng, l.lat], zoom: Math.max(map.getZoom(), 14), speed: 1.4 });
     popup = new maplibregl.Popup({ offset: 12, maxWidth: "290px" }).setLngLat([l.lng, l.lat]).setHTML(popupHtml(l)).addTo(map);
   }
   function fitTo(list) {
