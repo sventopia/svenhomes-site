@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Broward County Cities and Towns Map · Sven Homes · Miranda Executive Realty</title>
-<meta name="description" content="Interactive map of the 31 cities, towns and villages of Broward County, Florida: where each one is and which towns border it.">
-<link rel="canonical" href="https://maps.sven.homes/broward/cities/">
+<!-- This map grew into the South Florida map. Old links (and ?town=) land on Broward there. -->
+<link rel="canonical" href="https://maps.sven.homes/south-florida/cities/?county=broward">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
 <meta property="og:title" content="Broward County cities and towns: interactive map">
@@ -14,112 +14,15 @@
 <meta property="og:image" content="https://maps.sven.homes/assets/img/og-broward-cities.png?v=202612191300">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Map of Broward County with its 31 cities and towns in color, and the words Broward Cities and Towns.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612191305">
-<style>
-  body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-  .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
-  .panel{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--ivory)}
-  .panel-head{padding:1rem 1rem .6rem;border-bottom:1px solid var(--line)}
-  .panel-head h1{margin:0;font-size:1.35rem;line-height:1.2;color:var(--atlantic)}
-  .panel-head p{margin:.3rem 0 .7rem;color:var(--muted);font-size:.92rem;line-height:1.4}
-  .search{width:100%;padding:.55rem .7rem;border:1px solid var(--line);border-radius:999px;background:#fff}
-  .scroll{flex:1;overflow:auto;min-height:0}
-  .towns{list-style:none;margin:0;padding:.4rem .5rem}
-  .towns li{display:flex;align-items:center;gap:.65rem;padding:.5rem .55rem;border-radius:var(--radius);cursor:pointer;border:1px solid transparent}
-  .towns li:hover,.towns li.active{background:#fff;border-color:var(--line)}
-  .towns .sw{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid rgba(13,42,71,.35)}
-  .towns .nm{font-weight:600;color:var(--atlantic);line-height:1.2}
-  .towns .mt{font-size:.8rem;color:var(--muted)}
-  .towns .sep{cursor:default;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.8rem .55rem .3rem;border:0;background:none!important}
-  .panel-foot{padding:.75rem 1rem 1.25rem;border-top:1px solid var(--line)}
-  #map{min-height:0;position:relative;background:#10304f}
-  .maplibregl-ctrl-attrib{background:rgba(13,42,71,.75)!important;color:var(--sand)}.maplibregl-ctrl-attrib a{color:var(--sand)!important}
-  .maplibregl-popup-content{padding:0;border-radius:var(--radius);overflow:hidden;width:280px}
-  .maplibregl-popup-close-button{font-size:20px;padding:2px 8px;color:var(--muted)}
-  .info,.legend,.maplibregl-popup-content{font-family:"Outfit",system-ui,-apple-system,sans-serif}
-  .info{padding:.85rem 1rem 1rem;color:var(--ink)}
-  .info .hd{display:flex;align-items:center;gap:.55rem}
-  .info .sw{flex:none;width:16px;height:16px;border-radius:4px;border:1px solid rgba(13,42,71,.35)}
-  .info h2{margin:0;font-size:1.3rem;line-height:1.15;color:var(--atlantic)}
-  .info .sub{color:var(--muted);font-size:.9rem;margin:.15rem 0 .5rem}
-  .info .bd{font-size:.9rem;line-height:1.45}
-  .info .bd a{color:var(--cobalt);text-decoration:none;white-space:nowrap}
-  .info .bd a:hover{text-decoration:underline}
-  .info .ask{display:block;text-align:center;margin-top:.75rem;border:1.5px solid var(--atlantic);color:var(--atlantic);text-decoration:none;padding:.45rem;border-radius:8px;font-weight:600}
-  .legend{position:absolute;left:10px;bottom:28px;z-index:2;background:rgba(13,42,71,.88);color:var(--ivory);border:1px solid rgba(233,216,190,.25);border-radius:8px;padding:.4rem .6rem;font-size:.78rem;display:flex;gap:.7rem}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
-  #sheet{display:none}
-  .mbar{display:none}
-  @media (max-width:820px){
-    body{height:100vh;height:100svh}
-    .site-header{flex:none}
-    .mbar{display:flex;flex:none;align-items:center;gap:.5rem;padding:.45rem .6rem;background:var(--ivory);border-bottom:1px solid var(--line)}
-    .mbar .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;width:9.5rem}
-    .mbar .seg button{flex:1;border:0;background:none;padding:.4rem .3rem;cursor:pointer}
-    .mbar .seg button+button{border-left:1px solid var(--line)}
-    .mbar .seg button[aria-pressed=true]{background:var(--atlantic);color:var(--ivory)}
-    .mcount{margin-left:auto;font-size:.8rem;color:var(--muted)}
-    .app{display:block;position:relative;flex:1;min-height:0}
-    #map{position:absolute;inset:0}
-    .panel{position:absolute;inset:0;z-index:3;display:none;border-right:0}
-    body.view-list .panel{display:flex}
-    .panel-head{padding:.7rem .75rem .6rem}
-    .panel-head h1{font-size:1.15rem}
-    .search{font-size:16px}
-    .legend{bottom:44px;left:8px;font-size:.72rem;gap:.5rem}
-    #sheet{display:block;position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:70%;overflow-y:auto;background:#fff;
-      border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom)}
-    #sheet[hidden]{display:none}
-    #sheet .info{padding:1rem 1.1rem 1.1rem}
-    .sheet-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(13,42,71,.08);color:var(--atlantic);font-size:1.4rem;line-height:1;cursor:pointer}
-    body.pop-open .legend{display:none}
-  }
-</style>
+<meta http-equiv="refresh" content="0; url=../../south-florida/cities/?county=broward">
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (!q.get("town")) q.set("county", "broward");
+    location.replace("../../south-florida/cities/?" + q.toString());
+  })();
+</script>
 </head>
-<body>
-<header class="site-header">
-  <a class="brand" data-bt="/index.php" href="https://sven.mymxrealty.com/index.php" title="Miranda Executive Realty · Sven Homes">
-    <img class="mx" src="../../assets/img/mx-logo.png" alt="Miranda Executive Realty">
-    <img class="sh" src="../../assets/img/sven-homes-logo.png" alt="Sven Homes">
-  </a>
-  <nav>
-    <a class="hide-md" data-bt="/index.php?showagency=1&amp;rtype=map" href="https://sven.mymxrealty.com/index.php?showagency=1&amp;rtype=map">Search Homes</a>
-    <a class="hide-md" data-bt="/seller/valuation/" href="https://sven.mymxrealty.com/seller/valuation/">Sell</a>
-    <a class="hide-md" data-bt="/pages/about" href="https://sven.mymxrealty.com/pages/about">About</a>
-    <a class="hide-md" data-bt="/blog.php" href="https://sven.mymxrealty.com/blog.php">Blog</a>
-    <a class="cta" data-bt="/contact.php" href="https://sven.mymxrealty.com/contact.php">Contact</a>
-  </nav>
-</header>
-
-<div class="mbar">
-  <div class="seg" id="m-view"><button type="button" data-v="map" aria-pressed="true">Map</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
-  <span class="mcount" id="m-count">31 cities and towns</span>
-</div>
-
-<div class="app">
-  <aside class="panel">
-    <div class="panel-head">
-      <h1>Broward cities and towns</h1>
-      <p>Broward County has 31 cities, towns and villages. Tap one to see its boundaries and which towns it borders.</p>
-      <input class="search" id="search" type="search" placeholder="Find a city or town" autocomplete="off" aria-label="Find a city or town">
-    </div>
-    <div class="scroll" id="scroll">
-      <ul class="towns" id="towns"></ul>
-      <div class="panel-foot disclaimer" id="disclaimer"></div>
-    </div>
-  </aside>
-  <div id="map"><div id="sheet" hidden></div>
-    <div class="legend"><span><i style="background:linear-gradient(135deg,#4f8fd0 0 33%,#E5A663 33% 66%,#3fb0a8 66%)"></i>City or town</span><span><i style="background:rgba(155,170,186,.35);outline:1px dashed #9fb3c8"></i>Unincorporated</span><span><i style="background:rgba(196,160,104,.55)"></i>Tribal or county land</span></div>
-  </div>
-</div>
-
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="../../assets/js/config.js?v=202612191305"></script>
-<script src="../../assets/js/map-theme.js?v=202612191305"></script>
-<script src="../../assets/js/cities.js?v=202612191305"></script>
-</body>
+<body><p><a href="../../south-florida/cities/?county=broward">Broward cities and towns map</a></p></body>
 </html>
