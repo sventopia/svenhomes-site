@@ -179,10 +179,11 @@
     .then(function (d) {
       var towns = {};
       d[0].features.forEach(function (f) { var p = f.properties; towns[p.slug] = p.name;
-        places.push({ name: p.name, sub: CTY[p.county], href: "south-florida/cities/?town=" + p.slug, n: norm(p.name), town: 1 }); });
+        places.push({ name: p.name, sub: (p.kind === "community" ? "Unincorporated community \u00b7 " : "") + CTY[p.county], href: "south-florida/cities/?town=" + p.slug, n: norm(p.name), town: 1 }); });
       d[1].features.forEach(function (f) { var p = f.properties, i = p.id.split("--");
         places.push({ name: p.name, sub: "Neighborhood \u00b7 " + (towns[p.town] || ""), href: "south-florida/cities/?town=" + p.town + "&hood=" + i[1], n: norm(p.name) }); });
-      document.getElementById("hubWhen").textContent = "All " + d[0].features.length + " towns in Palm Beach, Broward and Miami-Dade, and " + d[1].features.length + " neighborhoods so far";
+      var nc = d[0].features.filter(function (f) { return f.properties.kind === "community"; }).length;
+      document.getElementById("hubWhen").textContent = "All " + (d[0].features.length - nc) + " towns in Palm Beach, Broward and Miami-Dade, " + nc + " unincorporated communities such as Westchester and Kendall, and " + d[1].features.length + " neighborhoods so far";
     }).catch(function () {});
   function show() {
     var q = norm(input.value); on = -1;

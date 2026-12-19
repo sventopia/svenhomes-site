@@ -27,7 +27,10 @@
   const hasHoods = (t) => !!(t && hoodsByTown[t] && hoodsByTown[t].length);
   const hoodId = (town, name) => town + "--" + slug(name);
 
-  const colorOf = (p) => p.kind === "municipality" ? PALETTE[p.color % PALETTE.length] : OTHER[p.kind];
+  // Towns and unincorporated communities (census designated places such as Westchester) are both "places people name".
+  const isPlace = (p) => p.kind === "municipality" || p.kind === "community";
+  const COMM_NOTE = (p) => `Not a city: ${p.name} is an unincorporated community, so ${SHORT[p.county]} County provides its services, zoning and permits. Its lines are the U.S. Census Bureau's census designated place.`;
+  const colorOf = (p) => isPlace(p) ? PALETTE[p.color % PALETTE.length] : OTHER[p.kind];
   const area = (p) => (p.sq_mi < 0.1 ? p.sq_mi.toFixed(2) : p.sq_mi.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })) + " sq mi";
   const labelOf = (p) => labels[p.slug] || [(p.bbox[0] + p.bbox[2]) / 2, (p.bbox[1] + p.bbox[3]) / 2];
   const setUrl = (k, v) => { const u = new URL(location.href); v ? u.searchParams.set(k, v) : u.searchParams.delete(k); history.replaceState(null, "", u); };
@@ -35,7 +38,7 @@
   // ---------- cards and lists ----------
   function infoHtml(p) {
     const sw = `<span class="sw" style="background:${colorOf(p)}"></span>`;
-    if (p.kind !== "municipality") {
+    if (!isPlace(p)) {
       const note = p.kind === "unincorporated" ? UNINC[p.county]
         : p.kind === "tribal" ? "Seminole Tribe of Florida land, including the Hollywood Reservation." : "County-run land such as the airport and Port Everglades.";
       return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)} · ${area(p)}</div><div class="bd">${esc(note)}</div></div>`;
@@ -45,7 +48,8 @@
     const ask = `<a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: p.slug }, src)))}">Ask Sven about ${esc(p.name)}</a>`;
     const hl = hoodsByTown[p.slug] || [];
     const hoodList = hl.length ? `<div class="bd hl"><b>${hl.length} neighborhoods:</b> ${hl.map((h) => `<a href="?town=${p.slug}&hood=${h.slug}" data-hood="${h.id}">${esc(h.name)}</a>`).join(", ")}</div>` : "";
-    return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)} · ${SHORT[p.county]} County · ${area(p)}</div><div class="bd">${borders}</div>${hoodList}${ohLink(p.slug, "", p.name)}${ask}</div>`;
+    const note = p.kind === "community" ? `<div class="bd">${esc(COMM_NOTE(p))}</div>` : "";
+    return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)} · ${SHORT[p.county]} County · ${area(p)}</div>${note}<div class="bd">${borders}</div>${hoodList}${ohLink(p.slug, "", p.name)}${ask}</div>`;
   }
   // "Maps for this place": every other map that covers it (SVEN.maps in config.js), opened at this town or neighborhood.
   function ohLink(town, hood, name) {
@@ -65,7 +69,7 @@
   }
 
   const townLi = (p, showCounty) => `<li data-town="${p.slug}" class="${focused === p.slug ? "active" : ""}"><span class="sw" style="background:${colorOf(p)}"></span>
-      <span><div class="nm">${esc(p.name)}</div><div class="mt">${esc(p.kind === "municipality" ? p.type + " · " + (showCounty ? SHORT[p.county] + " · " : "") + area(p) : p.type)}</div></span></li>`;
+      <span><div class="nm">${esc(p.name)}</div><div class="mt">${esc(isPlace(p) ? p.type + " · " + (showCounty ? SHORT[p.county] + " · " : "") + area(p) : p.type)}</div></span></li>`;
 
   function renderPanel() {
     const q = slug($("search").value);
@@ -75,20 +79,23 @@
     $("title").textContent = c ? c.name : "South Florida cities and towns";
     const nAll = places.filter((p) => p.kind === "municipality").length;
     $("intro").textContent = c
-      ? `${c.name} has ${c.towns} cities, towns and villages. Tap one to see its boundaries and which towns it borders.` + hoodNote(county)
+      ? `${c.name} has ${c.towns} cities, towns and villages` + (c.communities ? `, and ${c.communities} named unincorporated communities` : "") + `. Tap one to see its boundaries and which places it borders.` + hoodNote(county)
       : `Palm Beach, Broward and Miami-Dade counties have ${nAll} cities, towns and villages. Pick a county to see its towns, or search for one.`;
     $("m-count").textContent = c ? `${c.towns} in ${SHORT[county]}` : `${nAll} cities and towns`;
     let html;
     if (q) {
-      const hits = places.filter((p) => p.slug.includes(q)).sort((a, b) => (a.kind !== "municipality") - (b.kind !== "municipality") || a.name.localeCompare(b.name));
+      const rank = (p) => p.kind === "municipality" ? 0 : p.kind === "community" ? 1 : 2;
+      const hits = places.filter((p) => p.slug.includes(q)).sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
       const hh = hoods.filter((h) => h.slug.includes(q)).sort((a, b) => a.name.localeCompare(b.name));
       html = hits.map((p) => townLi(p, true)).join("") + (hh.length ? `<li class="sep">Neighborhoods</li>` + hh.map((h) => `<li data-hood="${h.id}" class="${hoodFocus === h.id ? "active" : ""}"><span class="sw" style="background:${PALETTE[h.color % PALETTE.length]}"></span>
         <span><div class="nm">${esc(h.name)}</div><div class="mt">Neighborhood · ${esc(h.town_name)}</div></span></li>`).join("") : "")
         || `<li class="sep">No match</li>`;
     } else if (c) {
       const inC = places.filter((p) => p.county === county);
-      const o = inC.filter((p) => p.kind !== "municipality");
-      html = inC.filter((p) => p.kind === "municipality").map((p) => townLi(p)).join("") + (o.length ? `<li class="sep">Not part of a city</li>` + o.map((p) => townLi(p)).join("") : "");
+      const cm = inC.filter((p) => p.kind === "community"), o = inC.filter((p) => !isPlace(p));
+      html = inC.filter((p) => p.kind === "municipality").map((p) => townLi(p)).join("")
+        + (cm.length ? `<li class="sep">Unincorporated communities</li>` + cm.map((p) => townLi(p)).join("") : "")
+        + (o.length ? `<li class="sep">Other land outside the cities</li>` + o.map((p) => townLi(p)).join("") : "");
     } else {
       html = counties.map((k) => `<li class="county" data-county="${k.id}"><span class="cmark"></span><span><div class="nm">${esc(k.name)}</div>
         <div class="mt">${k.towns} cities, towns and villages</div></span><span class="go">›</span></li>`).join("");
@@ -112,8 +119,8 @@
   // ---------- map styling for the current state ----------
   const byIdx = (pal) => { const e = ["match", ["get", "color"]]; pal.forEach((c, i) => e.push(i, c)); e.push(pal[0]); return e; };
   const COLORS = ["match", ["get", "kind"], "unincorporated", OTHER.unincorporated, "tribal", OTHER.tribal, "county", OTHER.county, byIdx(PALETTE)];
-  const FAINT = ["match", ["get", "kind"], "municipality", byIdx(BLUES), "#7f97b2"];
-  const isM = ["==", ["get", "kind"], "municipality"];
+  const FAINT = ["match", ["get", "kind"], ["municipality", "community"], byIdx(BLUES), "#7f97b2"];
+  const isM = ["match", ["get", "kind"], ["municipality", "community"], true, false];
   const inC = () => ["==", ["get", "county"], county || "-"];
 
   function restyle() {
@@ -126,6 +133,7 @@
         : focused ? ["case", ["==", ["get", "slug"], focused], hasHoods(focused) ? 0.14 : 0.8, inC(), ["case", isM, 0.16, 0.08], ["case", isM, 0.12, 0.03]]
           : ["case", inC(), ["case", isM, 0.6, 0.25], ["case", isM, 0.16, 0.03]]);
     map.setPaintProperty("edge", "line-opacity", A ? ["case", inC(), 0.85, 0.28] : 0.38);
+    map.setPaintProperty("edge-comm", "line-opacity", A ? ["case", inC(), 0.85, 0.28] : 0.38);
     map.setFilter("edge-uninc", ["all", ["==", ["get", "kind"], "unincorporated"], inC()]);
     map.setFilter("names", ["all", inC(), ["!=", ["get", "slug"], hasHoods(focused) ? focused : "-"]]);
     const T = hasHoods(focused) ? focused : "-", inT = ["==", ["get", "town"], T];
@@ -194,7 +202,7 @@
     let town = selected;
     if (!town) {
       if (!county || z < FOCUS_AT) return setFocus(null);
-      const t = featureAt(c, "fill", (f) => f.properties.kind === "municipality" && f.properties.county === county);
+      const t = featureAt(c, "fill", (f) => isPlace(f.properties) && f.properties.county === county);
       town = t ? t.properties.slug : null;
     }
     let hood = null;
@@ -240,7 +248,7 @@
     setFocus(s);
     showCard(infoHtml(p), labelOf(p));
     if (fly !== false) {
-      const big = p.kind !== "municipality"; // unincorporated areas are huge: keep the county view
+      const big = !isPlace(p); // unincorporated areas are huge: keep the county view
       const b = big ? byCounty[p.county].bbox : p.bbox;
       map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: cardPad(), maxZoom: 14, duration: 700 });
     }
@@ -303,8 +311,11 @@
         "fill-color": FAINT, "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.25, 0] } });
       map.addLayer({ id: "county-hit", type: "fill", source: "counties", paint: {
         "fill-color": "#E9D8BE", "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.12, 0] } });
-      map.addLayer({ id: "edge", type: "line", source: "towns", filter: ["!=", ["get", "kind"], "unincorporated"], paint: {
+      map.addLayer({ id: "edge", type: "line", source: "towns", filter: ["match", ["get", "kind"], ["unincorporated", "community"], false, true], paint: {
         "line-color": "#FCFAF6", "line-opacity": 0.38, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.5, 9, 1, 13, 2.2] } });
+      // Unincorporated communities: a lighter dashed edge, so they read as named places that aren't cities.
+      map.addLayer({ id: "edge-comm", type: "line", source: "towns", filter: ["==", ["get", "kind"], "community"], paint: {
+        "line-color": "#FCFAF6", "line-opacity": 0.38, "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.4, 9, 0.8, 13, 1.8], "line-dasharray": [3, 1.5] } });
       map.addLayer({ id: "edge-uninc", type: "line", source: "towns", filter: ["==", ["get", "slug"], ""], paint: {
         "line-color": "rgba(190,204,218,0.75)", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 13, 2], "line-dasharray": [2, 2] } });
       map.addSource("hoods", { type: "geojson", data: hgeo, promoteId: "id" });
@@ -385,7 +396,7 @@
       counties.forEach((c) => { byCounty[c.id] = c; });
       const when = (d) => d ? `, updated ${new Date(d + "T12:00").toLocaleDateString("en-US", { month: "long", year: "numeric" })}` : "";
       $("disclaimer").innerHTML = `
-        <p>City limits: ${counties.map((c) => `${esc(c.source)}${esc(when(c.edited))}`).join("; ")}. Neighborhoods: each city's published neighborhood or association map (${esc(Object.keys(hoodsByTown).map((t) => bySlug[t] ? bySlug[t].name : t).sort().join(", "))}). Lines are approximate. For a specific address, check with the county property appraiser or the city.</p>
+        <p>City limits: ${counties.map((c) => `${esc(c.source)}${esc(when(c.edited))}`).join("; ")}. Unincorporated communities: U.S. Census Bureau census designated places, trimmed to the county's unincorporated land. Neighborhoods: each city's published neighborhood or association map (${esc(Object.keys(hoodsByTown).map((t) => bySlug[t] ? bySlug[t].name : t).sort().join(", "))}). Lines are approximate. For a specific address, check with the county property appraiser or the city.</p>
         <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
       renderPanel();
       wire();
