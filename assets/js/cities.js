@@ -48,31 +48,59 @@
     if (popup) popup.remove();
   }
 
+  // Fill opacity with no town in focus, and with one in focus (that town strong, the others faded; edges stay).
+  const BASE_OPACITY = ["match", ["get", "kind"], "municipality", 0.6, 0.25];
+  const FOCUS_AT = 11.5; // zoom level from which the town in the middle of the screen is highlighted
+  let focused = null;
+  function setFocus(s) {
+    if (s === focused || !map.getLayer("fill")) return;
+    focused = s;
+    map.setFilter("sel-line", ["==", ["get", "slug"], s || ""]);
+    map.setPaintProperty("fill", "fill-opacity", s
+      ? ["case", ["==", ["get", "slug"], s], 0.8, ["match", ["get", "kind"], "municipality", 0.16, 0.08]]
+      : BASE_OPACITY);
+    document.querySelectorAll("#towns li").forEach((li) => li.classList.toggle("active", li.dataset.town === s));
+  }
+  function townAtCenter() {
+    const c = map.project(map.getCenter());
+    const f = map.queryRenderedFeatures(c, { layers: ["fill"] }).find((f) => f.properties.kind === "municipality");
+    return f ? f.properties.slug : null;
+  }
+  function autoFocus() {
+    if (selected) return setFocus(selected);
+    setFocus(map.getZoom() >= FOCUS_AT ? townAtCenter() : null);
+  }
+
   function select(s, fly) {
     const p = bySlug[s]; if (!p) return;
+    if (popup) popup.remove(); // closing the previous card deselects it, so do that first
     selected = s;
-    map.setFilter("sel-line", ["==", ["get", "slug"], s]);
-    map.setPaintProperty("fill", "fill-opacity", ["case", ["==", ["get", "slug"], s], 0.75, ["match", ["get", "kind"], "municipality", 0.42, 0.2]]);
-    document.querySelectorAll("#towns li").forEach((li) => li.classList.toggle("active", li.dataset.town === s));
+    setFocus(s);
     const u = new URL(location.href); u.searchParams.set("town", s); history.replaceState(null, "", u);
     const phone = window.matchMedia("(max-width:820px)").matches;
-    if (popup) popup.remove();
     if (phone) {
       setView("map");
       const sheet = $("sheet");
       sheet.innerHTML = `<button type="button" class="sheet-x" aria-label="Close">×</button>${infoHtml(p)}`;
       sheet.hidden = false; document.body.classList.add("pop-open");
       sheet.querySelector(".sheet-x").onclick = closeInfo;
-      popup = { remove() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("pop-open"); popup = null; } };
+      popup = { remove() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("pop-open"); popup = null; deselect(); } };
     } else {
       const lp = labelOf(p);
       popup = new maplibregl.Popup({ offset: 6, maxWidth: "300px" }).setLngLat(lp).setHTML(infoHtml(p)).addTo(map);
-      popup.on("close", () => { popup = null; });
+      popup.on("close", () => { popup = null; deselect(); });
     }
     if (fly !== false) {
       const pad = phone ? { top: 30, left: 30, right: 30, bottom: Math.round($("map").clientHeight * 0.5) } : { top: 60, bottom: 60, left: 60, right: 340 };
       map.fitBounds([[p.bbox[0], p.bbox[1]], [p.bbox[2], p.bbox[3]]], { padding: pad, maxZoom: 14, duration: 700 });
     }
+  }
+
+  function deselect() {
+    if (!selected) return;
+    selected = null;
+    const u = new URL(location.href); u.searchParams.delete("town"); history.replaceState(null, "", u);
+    focused = undefined; autoFocus();
   }
 
   let labels = {};
@@ -90,24 +118,25 @@
   }
 
   function initMap(geo, lab) {
-    map = new maplibregl.Map({ container: "map", style: S.mapStyle, bounds: [[-80.48, 25.95], [-80.06, 26.34]],
-      fitBoundsOptions: { padding: 20 }, attributionControl: { compact: true } });
+    map = new maplibregl.Map({ container: "map", style: S.mapStyle, bounds: [[-80.45, 25.955], [-80.07, 26.335]],
+      fitBoundsOptions: { padding: { top: 20, right: 20, left: 20, bottom: 70 } }, attributionControl: { compact: true },
+      preserveDrawingBuffer: /[?&]shot=1/.test(location.search) }); // ?shot=1 lets test tools copy the map image
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.on("style.load", () => {
       S.applyMapTheme(map);
       for (const l of map.getStyle().layers) if (/^place_/.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none");
       map.addSource("towns", { type: "geojson", data: geo, promoteId: "slug" });
       map.addSource("labels", { type: "geojson", data: lab });
-      const colorExpr = ["match", ["get", "kind"], "unincorporated", OTHER.unincorporated, "tribal", OTHER.tribal, "county", OTHER.county,
-        ["at", ["%", ["get", "color"], PALETTE.length], ["literal", PALETTE]]];
+      const byIndex = ["match", ["get", "color"]]; PALETTE.forEach((c, i) => byIndex.push(i, c)); byIndex.push(PALETTE[0]);
+      const colorExpr = ["match", ["get", "kind"], "unincorporated", OTHER.unincorporated, "tribal", OTHER.tribal, "county", OTHER.county, byIndex];
       map.addLayer({ id: "fill", type: "fill", source: "towns", paint: {
-        "fill-color": colorExpr, "fill-opacity": ["match", ["get", "kind"], "municipality", 0.42, 0.2] } });
+        "fill-color": colorExpr, "fill-opacity": BASE_OPACITY } });
       map.addLayer({ id: "hover", type: "fill", source: "towns", paint: {
         "fill-color": colorExpr, "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.25, 0] } });
-      map.addLayer({ id: "edge", type: "line", source: "towns", paint: {
-        "line-color": ["match", ["get", "kind"], "municipality", "rgba(252,250,246,0.75)", "rgba(159,179,200,0.6)"],
-        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 13, 1.8],
-        "line-dasharray": ["match", ["get", "kind"], "unincorporated", ["literal", [2, 2]], ["literal", [1, 0]]] } });
+      map.addLayer({ id: "edge", type: "line", source: "towns", filter: ["!=", ["get", "kind"], "unincorporated"], paint: {
+        "line-color": "rgba(252,250,246,0.85)", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 13, 2.2] } });
+      map.addLayer({ id: "edge-uninc", type: "line", source: "towns", filter: ["==", ["get", "kind"], "unincorporated"], paint: {
+        "line-color": "rgba(190,204,218,0.75)", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 1, 13, 2], "line-dasharray": [2, 2] } });
       map.addLayer({ id: "sel-line", type: "line", source: "towns", filter: ["==", ["get", "slug"], ""], paint: {
         "line-color": "#E5A663", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 2.5, 13, 4] } });
       map.addLayer({ id: "names", type: "symbol", source: "labels", layout: {
@@ -126,6 +155,8 @@
       map.on("mouseleave", "fill", () => { map.getCanvas().style.cursor = ""; if (hovered) map.setFeatureState({ source: "towns", id: hovered }, { hover: false }); hovered = null; });
       map.on("click", "fill", (e) => select(e.features[0].properties.slug, false));
 
+      map.on("moveend", autoFocus);
+      if (/[?&]shot=1/.test(location.search)) window.__map = map; // test tools
       const t = new URLSearchParams(location.search).get("town");
       if (t && bySlug[slug(t)]) select(slug(t));
     });
