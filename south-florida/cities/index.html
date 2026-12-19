@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612191407">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612191423">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
@@ -60,6 +60,10 @@
   .towns li.county .nm{font-size:1.05rem}
   .towns .go{margin-left:auto;font-size:1.5rem;color:var(--muted);line-height:1}
   .info .cty{color:var(--muted);font-size:.82rem}
+  .info .hl{margin-top:.5rem;max-height:7.2em;overflow:auto;font-size:.85rem}
+  .info .oh{display:block;margin-top:.6rem;font-weight:600;color:var(--cobalt);text-decoration:none;font-size:.9rem}
+  .info .oh:hover{text-decoration:underline}
+  .info .sub a{color:inherit}
   .legend i.ln{width:16px;height:0;border-top:3px solid #E9D8BE;border-radius:0;vertical-align:3px}
   .legend .hint{color:#E5A663}
   body:not(.in-county) .lg-county,body.in-county .lg-over{display:none}
@@ -117,7 +121,7 @@
       <a href="./" class="back" id="back" hidden>‹ South Florida</a>
       <h1 id="title">South Florida cities and towns</h1>
       <p id="intro">Palm Beach, Broward and Miami-Dade counties have 104 cities, towns and villages. Pick a county to see its towns, or search for one.</p>
-      <input class="search" id="search" type="search" placeholder="Find a city or town" autocomplete="off" aria-label="Find a city or town">
+      <input class="search" id="search" type="search" placeholder="Find a town or neighborhood" autocomplete="off" aria-label="Find a city or town">
     </div>
     <div class="scroll" id="scroll">
       <ul class="towns" id="towns"></ul>
@@ -131,8 +135,8 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="../../assets/js/config.js?v=202612191407"></script>
-<script src="../../assets/js/map-theme.js?v=202612191407"></script>
-<script src="../../assets/js/cities.js?v=202612191407"></script>
+<script src="../../assets/js/config.js?v=202612191423"></script>
+<script src="../../assets/js/map-theme.js?v=202612191423"></script>
+<script src="../../assets/js/cities.js?v=202612191423"></script>
 </body>
 </html>
