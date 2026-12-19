@@ -1,6 +1,6 @@
 // Broward cities and towns map (maps.sven.homes/broward/cities/).
 // Data: data/broward/municipalities.geojson + labels.geojson, built by sven-homes/bin/build-broward-municipalities.py.
-// Open-house counts come from data/open-houses/latest.json. ?town=<slug> selects a town on load.
+// ?town=<slug> selects a town on load. Boundaries only: no listings or open houses on this map.
 (function () {
   const S = window.SVEN, $ = (id) => document.getElementById(id);
   const ROOT = "../../";
@@ -9,7 +9,7 @@
   const slug = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const src = { utm_medium: "map", utm_campaign: "broward-cities" };
-  let map, places = [], bySlug = {}, ohCount = {}, popup = null, selected = null, meta = {};
+  let map, places = [], bySlug = {}, popup = null, selected = null, meta = {};
 
   const colorOf = (p) => p.kind === "municipality" ? PALETTE[p.color % PALETTE.length] : OTHER[p.kind];
   const area = (p) => (p.sq_mi < 0.1 ? p.sq_mi.toFixed(2) : p.sq_mi.toFixed(1)) + " sq mi";
@@ -22,11 +22,9 @@
         : p.kind === "tribal" ? "Seminole Tribe of Florida land, including the Hollywood Reservation." : "County-run land such as the airport and Port Everglades.";
       return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)}</div><div class="bd">${note}</div></div>`;
     }
-    const n = ohCount[p.slug] || 0;
     const borders = p.borders.length ? `<b>Borders:</b> ${p.borders.map((b) => `<a href="?town=${slug(b)}" data-town="${slug(b)}">${esc(b)}</a>`).join(", ")}` : "";
-    const oh = `<a class="go" href="${esc(S.withSource(ROOT + "broward/open-houses/?city=" + p.slug, src))}">${n ? `${n} open house${n === 1 ? "" : "s"} this weekend →` : "Open-house map →"}</a>`;
     const ask = `<a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: p.slug }, src)))}">Ask Sven about ${esc(p.name)}</a>`;
-    return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)} · ${area(p)}</div><div class="bd">${borders}</div>${oh}${ask}</div>`;
+    return `<div class="info"><div class="hd">${sw}<h2>${esc(p.name)}</h2></div><div class="sub">${esc(p.type)} · ${area(p)}</div><div class="bd">${borders}</div>${ask}</div>`;
   }
 
   function renderList(q) {
@@ -35,7 +33,7 @@
     const o = places.filter((p) => p.kind !== "municipality" && (!q || p.slug.includes(q)));
     const li = (p) => `<li data-town="${p.slug}" class="${selected === p.slug ? "active" : ""}"><span class="sw" style="background:${colorOf(p)}"></span>
       <span><div class="nm">${esc(p.name)}</div><div class="mt">${esc(p.kind === "municipality" ? p.type + " · " + area(p) : p.type)}</div></span>
-      ${ohCount[p.slug] ? `<span class="oh">${ohCount[p.slug]} open</span>` : ""}</li>`;
+</li>`;
     $("towns").innerHTML = m.map(li).join("") + (o.length ? `<li class="sep">Not part of a city</li>` + o.map(li).join("") : "")
       || `<li class="sep">No match</li>`;
   }
@@ -136,19 +134,17 @@
   Promise.all([
     fetch(ROOT + "data/broward/municipalities.geojson").then((r) => r.json()),
     fetch(ROOT + "data/broward/labels.geojson").then((r) => r.json()),
-    fetch(ROOT + "data/open-houses/latest.json", { cache: "no-cache" }).then((r) => r.json()).catch(() => null),
-  ]).then(([geo, lab, oh]) => {
+  ]).then(([geo, lab]) => {
     meta = geo.meta || {};
     // GeoJSON properties arrive as plain values; borders/bbox are arrays.
     places = geo.features.map((f) => f.properties);
     places.forEach((p) => { bySlug[p.slug] = p; });
     lab.features.forEach((f) => { labels[f.properties.slug] = f.geometry.coordinates; });
-    if (oh) oh.listings.forEach((l) => { const k = slug(l.city); ohCount[k] = (ohCount[k] || 0) + 1; });
     const n = places.filter((p) => p.kind === "municipality").length;
     $("m-count").textContent = `${n} cities and towns`;
     const edited = meta.source_edited ? new Date(meta.source_edited + "T12:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
     $("disclaimer").innerHTML = `
-      <p>City limits: Broward County Property Appraiser GIS${edited ? `, updated ${esc(edited)}` : ""}. Lines are approximate. For a specific address, check with the Property Appraiser or the city. Open-house counts are for this weekend and change through the week.</p>
+      <p>City limits: Broward County Property Appraiser GIS${edited ? `, updated ${esc(edited)}` : ""}. Lines are approximate. For a specific address, check with the Property Appraiser or the city.</p>
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
     renderList("");
     wire();

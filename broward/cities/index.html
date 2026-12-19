@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Broward County Cities and Towns Map · Sven Homes · Miranda Executive Realty</title>
-<meta name="description" content="Interactive map of the 31 cities, towns and villages of Broward County, Florida: where each one is, which towns border it, and this weekend's open houses there.">
+<meta name="description" content="Interactive map of the 31 cities, towns and villages of Broward County, Florida: where each one is and which towns border it.">
 <link rel="canonical" href="https://maps.sven.homes/broward/cities/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612191248">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612191259">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
@@ -34,7 +34,6 @@
   .towns .sw{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid rgba(13,42,71,.35)}
   .towns .nm{font-weight:600;color:var(--atlantic);line-height:1.2}
   .towns .mt{font-size:.8rem;color:var(--muted)}
-  .towns .oh{margin-left:auto;font-size:.75rem;color:var(--atlantic);background:var(--sand);border-radius:999px;padding:.1rem .5rem;white-space:nowrap}
   .towns .sep{cursor:default;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.8rem .55rem .3rem;border:0;background:none!important}
   .panel-foot{padding:.75rem 1rem 1.25rem;border-top:1px solid var(--line)}
   #map{min-height:0;position:relative;background:#10304f}
@@ -50,8 +49,7 @@
   .info .bd{font-size:.9rem;line-height:1.45}
   .info .bd a{color:var(--cobalt);text-decoration:none;white-space:nowrap}
   .info .bd a:hover{text-decoration:underline}
-  .info .go{display:block;text-align:center;margin-top:.7rem;background:var(--cobalt);color:#fff;text-decoration:none;padding:.55rem;border-radius:8px;font-weight:600}
-  .info .ask{display:block;text-align:center;margin-top:.45rem;border:1.5px solid var(--atlantic);color:var(--atlantic);text-decoration:none;padding:.45rem;border-radius:8px;font-weight:600}
+  .info .ask{display:block;text-align:center;margin-top:.75rem;border:1.5px solid var(--atlantic);color:var(--atlantic);text-decoration:none;padding:.45rem;border-radius:8px;font-weight:600}
   .legend{position:absolute;left:10px;bottom:28px;z-index:2;background:rgba(13,42,71,.88);color:var(--ivory);border:1px solid rgba(233,216,190,.25);border-radius:8px;padding:.4rem .6rem;font-size:.78rem;display:flex;gap:.7rem}
   .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
   #sheet{display:none}
@@ -106,7 +104,7 @@
   <aside class="panel">
     <div class="panel-head">
       <h1>Broward cities and towns</h1>
-      <p>Broward County has 31 cities, towns and villages. Tap one to see where it is, which towns it borders, and this weekend's open houses there.</p>
+      <p>Broward County has 31 cities, towns and villages. Tap one to see its boundaries and which towns it borders.</p>
       <input class="search" id="search" type="search" placeholder="Find a city or town" autocomplete="off" aria-label="Find a city or town">
     </div>
     <div class="scroll" id="scroll">
@@ -120,8 +118,8 @@
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="../../assets/js/config.js?v=202612191248"></script>
-<script src="../../assets/js/map-theme.js?v=202612191248"></script>
-<script src="../../assets/js/cities.js?v=202612191248"></script>
+<script src="../../assets/js/config.js?v=202612191259"></script>
+<script src="../../assets/js/map-theme.js?v=202612191259"></script>
+<script src="../../assets/js/cities.js?v=202612191259"></script>
 </body>
 </html>
