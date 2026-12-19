@@ -272,7 +272,7 @@
       map.on("mouseout", () => { setHover(null); map.getCanvas().style.cursor = ""; });
       map.on("click", (e) => {
         const t = county && featureAt(e.point, "fill", (f) => f.properties.county === county);
-        if (t) return select(t.properties.slug, false);
+        if (t) return select(t.properties.slug); // zoom to it, same as picking it from the list
         const c = featureAt(e.point, "county-hit");
         if (c) { setHover(null); enterCounty(c.properties.id); }
       });
