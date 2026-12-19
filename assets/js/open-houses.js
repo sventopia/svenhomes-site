@@ -7,7 +7,7 @@
   const HOURS = [];
   for (let h = 7; h <= 20; h++) HOURS.push(h * 60);
 
-  const state = { day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, city: "" };
+  const state = { day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, town: "", hood: "" };
   let all = [], shown = [], map, popup, data, byId = {};
   let setView = () => {}, isMobile = () => false;
   let picks = {}; // MLS id -> "go" | "sven"
@@ -62,7 +62,8 @@
     }
     if (state.type.size && !state.type.has(kind(l))) return false;
     if (state.beds && (l.beds || 0) < state.beds) return false;
-    if (state.city && l.city !== state.city) return false;
+    if (state.town && l._town !== state.town) return false;
+    if (state.hood && !l._hoods.includes(state.hood)) return false;
     return true;
   }
 
@@ -76,7 +77,8 @@
     state.pmin = +p.get("min") || 0; state.pmax = +p.get("max") || 0;
     (p.get("type") || "").split(",").filter(Boolean).forEach((t) => state.type.add(t));
     state.beds = +p.get("beds") || 0;
-    if (p.get("city")) state.city = p.get("city");
+    state.town = slug(p.get("town") || p.get("city") || ""); // ?city= links from before the Town filter still work
+    state.hood = slug(p.get("hood") || "");
   }
   function writeUrl() {
     const p = new URLSearchParams(location.search);
@@ -85,7 +87,7 @@
     set("from", state.from / 60, 7); set("to", state.to / 60, 20);
     set("min", state.pmin, 0); set("max", state.pmax, 0);
     set("type", [...state.type].join(","), ""); set("beds", state.beds, 0);
-    set("city", state.city ? slug(state.city) : "", "");
+    set("town", state.town, ""); set("hood", state.hood, ""); p.delete("city");
     const q = p.toString();
     history.replaceState(null, "", location.pathname + (q ? "?" + q : ""));
   }
@@ -106,7 +108,8 @@
     document.querySelectorAll("[data-filter=day] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.day));
     document.querySelectorAll("[data-filter=deal] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.deal));
     document.querySelectorAll("[data-filter=type] button").forEach((b) => b.setAttribute("aria-pressed", state.type.has(b.dataset.v)));
-    $("from").value = state.from; $("to").value = state.to; $("beds").value = state.beds; $("city").value = state.city;
+    $("from").value = state.from; $("to").value = state.to; $("beds").value = state.beds; $("town").value = state.town;
+    fillHoods();
     fillPrice();
   }
   function wire() {
@@ -126,9 +129,10 @@
     $("pmin").onchange = (e) => { state.pmin = +e.target.value; update(); };
     $("pmax").onchange = (e) => { state.pmax = +e.target.value; update(); };
     $("beds").onchange = (e) => { state.beds = +e.target.value; update(); };
-    $("city").onchange = (e) => { state.city = e.target.value; update(true); };
+    $("town").onchange = (e) => { state.town = e.target.value; state.hood = ""; update(true); };
+    $("hood").onchange = (e) => { state.hood = e.target.value; update(true); };
     $("reset").onclick = () => {
-      Object.assign(state, { day: "all", deal: "sale", from: 420, to: 1200, pmin: 0, pmax: 0, beds: 0, city: "" }); state.type.clear(); update(true);
+      Object.assign(state, { day: "all", deal: "sale", from: 420, to: 1200, pmin: 0, pmax: 0, beds: 0, town: "", hood: "" }); state.type.clear(); update(true);
     };
     const mobile = () => matchMedia("(max-width: 820px)").matches;
     setView = (v) => {
@@ -158,7 +162,11 @@
   }
   function renderList() {
     const ul = $("list");
-    if (!shown.length) { ul.innerHTML = `<li class="empty">No open houses match. Try widening the filters.</li>`; return; }
+    if (!shown.length) {
+      const ar = areaNow(), none = ar && !all.some((l) => (ar.kind === "town" ? l._town === ar.slug : l._hoods.includes(ar.slug)));
+      ul.innerHTML = `<li class="empty">${none ? `No open houses in ${esc(ar.name)} this weekend.` : "No open houses match. Try widening the filters."}</li>`;
+      return;
+    }
     const cta = `<li class="cta-row"><span>Want this list every week, or help picking which ones are worth your Saturday?</span><a href="${esc(S.withSource(S.contactUrl, { utm_medium: "map", utm_campaign: "open-houses", utm_content: "weekly-list" }))}">Ask Sven</a></li>`;
     ul.innerHTML = shown.map((l, i) => (i === 8 ? cta : "") + `
       <li class="card" data-i="${i}">
@@ -221,6 +229,8 @@
     popup = new maplibregl.Popup({ offset: 12, maxWidth: "290px" }).setLngLat([l.lng, l.lat]).setHTML(popupHtml(l)).addTo(map);
   }
   function fitTo(list) {
+    const a = areaNow();
+    if (a) return map.fitBounds([[a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]], { padding: isMobile() ? 24 : 50, maxZoom: 15, duration: 700 });
     if (!list.length) return;
     const b = new maplibregl.LngLatBounds();
     list.forEach((l) => b.extend([l.lng, l.lat]));
@@ -237,7 +247,47 @@
     renderList();
     if (popup) popup.remove();
     const src = map && map.getSource("oh");
-    if (src) { src.setData(geojson()); if (refit) fitTo(shown); }
+    if (src) { src.setData(geojson()); showArea(); if (refit) fitTo(shown); }
+  }
+
+  // ---------- towns and neighborhoods (data/open-houses/areas.geojson, built by sven-homes/bin/build-open-house-areas.py) ----------
+  // Listings are placed by where they are on the map (inside the official town line), not by the MLS mailing city.
+  let areas = { town: {}, hood: {} }, areaGeo = {};
+  const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  const inPoly = (x, y, poly) => inRing(x, y, poly[0]) && !poly.slice(1).some((h) => inRing(x, y, h));
+  const inGeom = (x, y, g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates).some((p) => inPoly(x, y, p));
+  function placeListings(fc) {
+    fc.features.forEach((f) => { const p = f.properties; areas[p.kind][p.slug] = p; areaGeo[p.kind + ":" + p.slug] = f; p.count = 0; });
+    all.forEach((l) => {
+      l._town = ""; l._hoods = [];
+      for (const f of fc.features) {
+        const p = f.properties, b = p.bbox;
+        if (l.lng < b[0] || l.lng > b[2] || l.lat < b[1] || l.lat > b[3] || !inGeom(l.lng, l.lat, f.geometry)) continue;
+        if (p.kind === "town") l._town = p.slug; else l._hoods.push(p.slug);
+        p.count++;
+      }
+    });
+  }
+  const areaNow = () => (state.hood && areas.hood[state.hood]) || (state.town && areas.town[state.town]) || null;
+  function fillTowns() {
+    const t = Object.values(areas.town).sort((a, b) => a.name.localeCompare(b.name));
+    $("town").innerHTML = `<option value="">All towns</option>` + t.map((p) => `<option value="${p.slug}">${esc(p.name)} (${p.count})</option>`).join("");
+  }
+  function fillHoods() {
+    const h = Object.values(areas.hood).filter((p) => p.town === state.town).sort((a, b) => a.name.localeCompare(b.name));
+    $("hoodBox").hidden = !h.length;
+    if (!h.length) { state.hood = ""; return; }
+    const key = state.town + h.length;
+    if ($("hood").dataset.key !== key) {
+      $("hood").innerHTML = `<option value="">All of ${esc(areas.town[state.town].name)}</option>` + h.map((p) => `<option value="${p.slug}">${esc(p.name)} (${p.count})</option>`).join("");
+      $("hood").dataset.key = key;
+    }
+    $("hood").value = state.hood;
+  }
+  function showArea() {
+    const src = map && map.getSource("area"); if (!src) return;
+    const a = areaNow();
+    src.setData({ type: "FeatureCollection", features: a ? [areaGeo[a.kind + ":" + a.slug]] : [] });
   }
 
   // ---------- map ----------
@@ -249,6 +299,10 @@
     SVEN.addOffice(map, { utm_medium: "map", utm_campaign: "open-houses" }, { labelZoom: 12 });
     const T = SVEN.mapTheme;
     map.on("load", () => {
+      map.addSource("area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+      map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": "#E5A663", "fill-opacity": 0.08 } });
+      map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": "#E5A663", "line-width": 2.5 } });
+      showArea();
       map.addSource("oh", { type: "geojson", data: geojson(), cluster: true, clusterRadius: 38, clusterMaxZoom: 13 });
       map.addLayer({ id: "clusters", type: "circle", source: "oh", filter: ["has", "point_count"],
         paint: { "circle-color": T.cluster, "circle-opacity": 0.92, "circle-stroke-color": "rgba(233,216,190,0.35)", "circle-stroke-width": 5,
@@ -440,15 +494,17 @@
   }
 
   // ---------- boot ----------
-  fetch(window.OH_DATA, { cache: "no-cache" }).then((r) => r.json()).then((d) => {
+  const AREAS = window.OH_AREAS || "../../data/open-houses/areas.geojson";
+  Promise.all([fetch(window.OH_DATA, { cache: "no-cache" }).then((r) => r.json()),
+    fetch(AREAS).then((r) => r.json()).catch(() => ({ features: [] }))]).then(([d, areaFc]) => {
     data = d; all = d.listings; all.forEach((l) => (byId[l.id] = l));
     const sat = new Date(d.saturday + "T12:00"), sun = new Date(d.sunday + "T12:00");
     const md = (x) => x.toLocaleDateString("en-US", { month: "long", day: "numeric" });
     $("when").textContent = `Saturday ${md(sat)} & Sunday ${md(sun)} · ${all.length} open houses`;
-    const cities = {}; all.forEach((l) => (cities[l.city] = (cities[l.city] || 0) + 1));
-    $("city").innerHTML += Object.keys(cities).sort().map((c) => `<option value="${esc(c)}">${esc(c)} (${cities[c]})</option>`).join("");
+    placeListings(areaFc); fillTowns();
     readUrl();
-    if (state.city) { const m = Object.keys(cities).find((c) => slug(c) === slug(state.city)); state.city = m || ""; }
+    if (!areas.town[state.town]) state.town = "";
+    if (!areas.hood[state.hood] || areas.hood[state.hood].town !== state.town) state.hood = "";
     const upd = new Date(d.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     $("disclaimer").innerHTML = `
       <p>Open-house times are set by listing agents and can change. Confirm before you go.</p>

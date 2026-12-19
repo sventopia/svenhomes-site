@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612191349">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612191407">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0}
@@ -28,6 +28,7 @@
   .panel-head .when{margin:.2rem 0 0;color:var(--muted);font-size:.95rem}
   .filters{padding:.25rem 1rem .75rem;display:grid;grid-template-columns:1fr 1fr;gap:.6rem .6rem;border-bottom:1px solid var(--line)}
   .filters .full{grid-column:1/-1}
+  #hoodBox[hidden]{display:none}
   .filters label{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:.2rem}
   .filters select{width:100%;padding:.45rem .5rem;border:1px solid var(--line);border-radius:8px;background:#fff}
   .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}
@@ -212,7 +213,8 @@
         </div></div>
       <div><label for="beds">Beds</label>
         <select id="beds"><option value="0">Any</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option><option value="4">4+</option><option value="5">5+</option></select></div>
-      <div><label for="city">City</label><select id="city"><option value="">All cities</option></select></div>
+      <div class="full"><label for="town">Town</label><select id="town"><option value="">All towns</option></select></div>
+      <div class="full" id="hoodBox" hidden><label for="hood">Neighborhood</label><select id="hood"></select></div>
     </div>
 
     <div class="summary"><span id="count">Loading…</span><button id="reset" type="button">Reset</button></div>
@@ -295,9 +297,9 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="../../assets/js/config.js?v=202612191349"></script>
-<script src="../../assets/js/map-theme.js?v=202612191349"></script>
+<script src="../../assets/js/config.js?v=202612191407"></script>
+<script src="../../assets/js/map-theme.js?v=202612191407"></script>
 <script>window.OH_DATA = "../../data/open-houses/latest.json";</script>
-<script src="../../assets/js/open-houses.js?v=202612191349"></script>
+<script src="../../assets/js/open-houses.js?v=202612191407"></script>
 </body>
 </html>
