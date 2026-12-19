@@ -38,3 +38,29 @@ SVEN.applyMapTheme = function (map) {
     }
   }
 };
+
+// Sven's office (Miranda Executive Realty, 2598 E Sunrise Blvd): a gold star with a label on every map.
+// Use once after creating a map: SVEN.addOffice(map, utmSource, { labelZoom }). A DOM marker, so it survives style reloads and sits above map layers.
+SVEN.office = { lng: -80.1111, lat: 26.1375, label: "Sven @ Miranda Executive Realty" };
+SVEN.addOffice = function (map, src, opts) {
+  opts = opts || {};
+  const O = SVEN.office, S = SVEN;
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const el = document.createElement("button");
+  el.type = "button"; el.className = "sv-office"; el.setAttribute("aria-label", O.label + ": office details");
+  el.innerHTML = `<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 1.8l3.1 6.6 7.2.9-5.3 5 1.4 7.1L12 17.9l-6.4 3.5 1.4-7.1-5.3-5 7.2-.9z" fill="#E5A663" stroke="#0a1f36" stroke-width="1.6" stroke-linejoin="round"/></svg><span>${esc(O.label)}</span>`;
+  const contact = S.withSource ? S.withSource(S.contactUrl, Object.assign({ utm_content: "office" }, src || {})) : S.contactUrl;
+  const dir = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Miranda Executive Realty, " + S.brokerageAddress);
+  const html = `<div class="sv-office-pop"><div class="k">My office</div><h3>${esc(S.name)}</h3><div>${esc(S.brokerage)}</div>
+    <div class="ad">${esc(S.brokerageAddress)}</div><a class="ph" href="tel:${S.phoneE164}">${esc(S.phone)}</a>
+    <div class="bt"><a class="c" href="${esc(contact)}">Contact Sven</a><a href="${esc(dir)}" target="_blank" rel="noopener">Directions</a></div></div>`;
+  const popup = new maplibregl.Popup({ offset: 16, maxWidth: "260px", className: "sv-office-popup" }).setHTML(html);
+  // Taps on the star are for the star only, not the town or listing underneath it.
+  ["click", "mousedown", "mouseup", "touchstart", "touchend", "pointerdown", "pointerup", "dblclick"].forEach((t) => el.addEventListener(t, (e) => e.stopPropagation()));
+  const marker = new maplibregl.Marker({ element: el, anchor: "center" }).setLngLat([O.lng, O.lat]).setPopup(popup).addTo(map);
+  el.addEventListener("click", () => marker.togglePopup()); // MapLibre opens marker popups from the map's click, which the line above stops
+  // The label only once the map is close enough that it doesn't crowd the view.
+  const labelZoom = opts.labelZoom || 10.5; // busier maps (open houses) pass a higher one
+  const sync = () => el.classList.toggle("far", map.getZoom() < labelZoom);
+  map.on("zoom", sync); sync();
+};

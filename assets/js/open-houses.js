@@ -246,6 +246,7 @@
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
     map.on("style.load", () => SVEN.applyMapTheme(map));
+    SVEN.addOffice(map, { utm_medium: "map", utm_campaign: "open-houses" }, { labelZoom: 12 });
     const T = SVEN.mapTheme;
     map.on("load", () => {
       map.addSource("oh", { type: "geojson", data: geojson(), cluster: true, clusterRadius: 38, clusterMaxZoom: 13 });

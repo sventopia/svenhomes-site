@@ -220,6 +220,7 @@
       attributionControl: { compact: true }, preserveDrawingBuffer: shot });
     if (shot) window.__map = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    S.addOffice(map, src);
     map.on("style.load", () => {
       S.applyMapTheme(map);
       for (const l of map.getStyle().layers) if (/^place_/.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none");

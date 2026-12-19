@@ -37,3 +37,20 @@ button,select,input{font:inherit;color:inherit}
 /* Footer / disclaimer */
 .disclaimer{font-size:.75rem;line-height:1.45;color:var(--muted)}
 .disclaimer p{margin:.4rem 0}
+
+/* Sven's office star (SVEN.addOffice in map-theme.js), on every map */
+.sv-office{display:flex;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;font-family:"Outfit",system-ui,sans-serif}
+.sv-office svg{flex:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.sv-office span{position:absolute;right:28px;white-space:nowrap;font-size:12.5px;font-weight:600;color:#FCFAF6;background:rgba(10,31,54,.82);
+  border:1px solid rgba(229,166,99,.55);border-radius:6px;padding:2px 7px}
+.sv-office.far span{display:none}
+.sv-office:hover span,.sv-office:focus-visible span{border-color:#E5A663}
+.sv-office-popup .maplibregl-popup-content{padding:0;border-radius:10px;overflow:hidden;width:auto}
+.sv-office-pop{padding:.75rem .9rem .85rem;font-family:"Outfit",system-ui,sans-serif;color:var(--ink);font-size:.88rem;line-height:1.35}
+.sv-office-pop .k{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:#b07a3c;font-weight:700}
+.sv-office-pop h3{margin:.1rem 0 .1rem;font-size:1.1rem;color:var(--atlantic)}
+.sv-office-pop .ad{color:var(--muted);margin:.25rem 0}
+.sv-office-pop .ph{color:var(--cobalt);text-decoration:none;font-weight:600}
+.sv-office-pop .bt{display:flex;gap:.4rem;margin-top:.6rem}
+.sv-office-pop .bt a{flex:1;text-align:center;padding:.38rem .5rem;border-radius:7px;border:1.5px solid var(--atlantic);color:var(--atlantic);text-decoration:none;font-weight:600;font-size:.85rem}
+.sv-office-pop .bt a.c{background:var(--atlantic);color:var(--ivory)}
