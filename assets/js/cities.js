@@ -51,8 +51,10 @@
   function ohLink(town, hood, name) {
     const t = bySlug[town]; if (!t) return "";
     const l = S.mapsFor(town, t.county, hood);
-    if (!l.length) return "";
-    return `<div class="more"><div class="mh">Maps for ${esc(name)}</div>${l.map((x) => `<a class="oh" href="${esc(x.href)}">${esc(x.map.place.replace("{name}", name))} →</a>`).join("")}</div>`;
+    // Place pages exist for Broward towns and their neighborhoods (sven-homes/bin/build-place-pages.py).
+    const pageUrl = t.county === "broward" ? S.root + town + "/" + (hood ? hood + "/" : "") : null;
+    const about = pageUrl ? `<a class="oh" href="${esc(S.keepUtm(pageUrl))}">About ${esc(name)}: boundaries and streets →</a>` : "";
+    return `<div class="more"><div class="mh">More on ${esc(name)}</div>${about}${l.map((x) => `<a class="oh" href="${esc(x.href)}">${esc(x.map.place.replace("{name}", name))} →</a>`).join("")}</div>`;
   }
   function hoodHtml(h) {
     const sw = `<span class="sw" style="background:${PALETTE[h.color % PALETTE.length]}"></span>`;
