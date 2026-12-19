@@ -4,7 +4,7 @@
   --atlantic:#17416A; --cobalt:#246EAC; --ink:#1d3550; --ivory:#FCFAF6; --sand:#E9D8BE;
   --ochre:#E5A663; --line:#e8dcc8; --muted:#5b6b7c;
   --sat:#246EAC; --sun:#E5A663; --both:#17416A;
-  --radius:10px; --header:60px; --logo-h:36px;
+  --radius:10px; --header:60px; --logo-h:44px;
   font-family:"Outfit",system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink);
 }
 *{box-sizing:border-box}
@@ -14,28 +14,21 @@ button,select,input{font:inherit;color:inherit}
 
 /* Header */
 .site-header{height:var(--header);display:flex;align-items:center;gap:1rem;padding:0 1rem;background:var(--atlantic);color:var(--ivory)}
-.site-header .brand{display:flex;align-items:center;gap:.6rem;color:var(--sand);text-decoration:none;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+.site-header .brand{display:flex;align-items:center;gap:15px;text-decoration:none}
 .site-header .brand img{height:var(--logo-h);width:auto;display:block}
-.site-header .brand:hover img{opacity:.85}
-/* Brokerage name: Florida rule 61J2-10.026(6) says a team name (the SVEN .HOMES logo) may not be in larger print than the
-   brokerage name. SVEN's capitals are 43% of the logo's height and Outfit capitals are 71% of the font size, so the
-   font size must be at least 0.61 x the logo height. 0.66 leaves a margin. Keep this ratio if the logo size changes. */
-.site-header .brokerage{padding-left:.9rem;border-left:2px solid rgba(229,166,99,.6);color:var(--ivory);
-  font-size:calc(var(--logo-h) * .66);font-weight:600;letter-spacing:.02em;text-transform:uppercase;line-height:1.05;white-space:nowrap}
-.site-header nav{margin-left:auto;display:flex;gap:.5rem;align-items:center}
-.site-header nav a{color:var(--ivory);text-decoration:none;font-size:.95rem;padding:.4rem .7rem;border-radius:999px;white-space:nowrap}
+.site-header .brand:hover img{opacity:.88}
+.site-header nav{margin-left:auto;display:flex;gap:.35rem;align-items:center}
+.site-header nav a{color:var(--ivory);text-decoration:none;font-size:.95rem;padding:.4rem .75rem;border-radius:999px;white-space:nowrap}
 .site-header nav a:hover{background:rgba(255,255,255,.1)}
-.site-header nav a.cta{background:var(--ochre);color:var(--atlantic);font-weight:600}
+.site-header nav a.cta{background:var(--ochre);color:var(--atlantic);font-weight:600;margin-left:.25rem}
 .site-header nav a.cta:hover{background:#efb57a}
-@media (max-width:900px){.site-header nav a.hide-md{display:none}}
+@media (max-width:760px){.site-header nav a.hide-md{display:none}}
 @media (max-width:640px){
-  :root{--logo-h:28px}
-  .site-header .hide-sm{display:none}
-  .site-header{gap:.55rem;padding:0 .75rem}
-  .site-header .brokerage{white-space:normal;max-width:10.9em;padding-left:.55rem}
-  .site-header nav a.cta{font-size:.85rem;padding:.4rem .65rem}
+  :root{--logo-h:38px}
+  .site-header{gap:.6rem;padding:0 .75rem}
+  .site-header .brand{gap:11px}
+  .site-header nav a.cta{font-size:.9rem;padding:.4rem .8rem}
 }
-@media (max-width:379px){:root{--logo-h:24px}}
 
 /* Simple pages */
 .page{max-width:48rem;margin:2rem auto;padding:0 1rem}

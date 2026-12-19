@@ -5,9 +5,10 @@ window.SVEN = {
   license: "SL3608257",
   phone: "(954) 243-2410",
   phoneE164: "+19542432410",
-  mainSite: "https://sven.homes",
-  // Where "Get this list" and contact buttons go until the Boldtrail lead form (Cloudflare Worker) is live.
-  contactUrl: "https://sven.homes",
+  mainSite: "https://sven.mymxrealty.com/index.php",
+  // Sven's Boldtrail site. The header mirrors its logos and menu so the maps feel like part of it.
+  boldtrail: "https://sven.mymxrealty.com",
+  contactUrl: "https://sven.mymxrealty.com/contact.php",
   // Listing detail page on Sven's Boldtrail agent site (leads register to Sven there).
   // Pattern from a real link: /property/793-B26077153-531-sw-11th-avenue-hallandale-beach-FL-33009
   // Tokens: {mls} = Boldtrail feed number (43 Miami, 793 Beaches), {id} = MLS number, {slug} = address-city-FL-zip.
@@ -36,4 +37,9 @@ window.SVEN.withSource = function (url, extra) {
     if (extra) for (const k in extra) u.searchParams.set(k, extra[k]);
     return u.toString();
   } catch (e) { return url; }
+};
+
+// Header links (<a data-bt="/path">) go to the same pages as the Boldtrail site menu, with the visitor's utm tags.
+window.SVEN.wireHeader = function (extra) {
+  document.querySelectorAll("a[data-bt]").forEach(function (a) { a.href = window.SVEN.withSource(window.SVEN.boldtrail + a.dataset.bt, extra); });
 };

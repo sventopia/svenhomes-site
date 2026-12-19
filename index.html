@@ -16,7 +16,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/img/dog_cobalt.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/css/site.css?v=202612181836">
+<link rel="stylesheet" href="assets/css/site.css?v=202612191211">
 <style>
   :root{--deep:#0b2440;--deep2:#10304f}
   html,body{background:var(--deep)}
@@ -69,11 +69,16 @@
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="https://sven.homes" id="brandLink"><img src="assets/img/logo.svg" alt="Sven Homes"></a>
-  <span class="brokerage">Miranda Executive Realty</span>
+  <a class="brand" data-bt="/index.php" href="https://sven.mymxrealty.com/index.php" title="Miranda Executive Realty · Sven Homes">
+    <img class="mx" src="assets/img/mx-logo.png" alt="Miranda Executive Realty">
+    <img class="sh" src="assets/img/sven-homes-logo.png" alt="Sven Homes">
+  </a>
   <nav>
-    <a href="https://sven.homes" id="searchLink" class="hide-sm hide-md">Search all homes</a>
-    <a href="https://sven.homes" id="contactLink" class="cta">Contact<span class="hide-sm"> Sven</span></a>
+    <a class="hide-md" data-bt="/index.php?showagency=1&amp;rtype=map" href="https://sven.mymxrealty.com/index.php?showagency=1&amp;rtype=map">Search Homes</a>
+    <a class="hide-md" data-bt="/seller/valuation/" href="https://sven.mymxrealty.com/seller/valuation/">Sell</a>
+    <a class="hide-md" data-bt="/pages/about" href="https://sven.mymxrealty.com/pages/about">About</a>
+    <a class="hide-md" data-bt="/blog.php" href="https://sven.mymxrealty.com/blog.php">Blog</a>
+    <a class="cta" data-bt="/contact.php" href="https://sven.mymxrealty.com/contact.php">Contact</a>
   </nav>
 </header>
 
@@ -102,16 +107,15 @@
 <footer class="foot">
   <div class="wrap">
     <p>Sven Koppány, Realtor® · Lic. SL3608257 · Miranda Executive Realty, 2598 E Sunrise Blvd, Fort Lauderdale, FL 33304 · <a href="tel:+19542432410">(954) 243-2410</a> · Equal Housing Opportunity</p>
-    <p class="links"><a href="https://sven.homes" id="footSearch">Search homes</a><a href="https://sven.homes" id="footContact">Contact</a></p>
+    <p class="links"><a data-bt="/index.php?showagency=1&amp;rtype=map" href="https://sven.mymxrealty.com/index.php?showagency=1&amp;rtype=map">Search homes</a><a data-bt="/contact.php" href="https://sven.mymxrealty.com/contact.php">Contact</a></p>
   </div>
 </footer>
 
-<script src="assets/js/config.js?v=202612181836"></script>
+<script src="assets/js/config.js?v=202612191211"></script>
 <script>
 (function () {
   var S = window.SVEN, src = { utm_medium: "maps-home" };
-  ["brandLink", "searchLink", "footSearch"].forEach(function (id) { document.getElementById(id).href = S.withSource(S.mainSite, src); });
-  ["contactLink", "footContact"].forEach(function (id) { document.getElementById(id).href = S.withSource(S.contactUrl, src); });
+  S.wireHeader(src);
   // Keep utm tags when moving on to a map, so Boldtrail still sees where the visitor came from.
   var q = new URLSearchParams(location.search), keep = new URLSearchParams();
   q.forEach(function (v, k) { if (k.indexOf("utm_") === 0) keep.set(k, v); });

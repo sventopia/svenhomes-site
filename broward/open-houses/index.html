@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612181836">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612191211">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0}
@@ -153,11 +153,16 @@
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="https://sven.homes" id="brandLink"><img src="../../assets/img/logo.svg" alt="Sven Homes"></a>
-  <span class="brokerage">Miranda Executive Realty</span>
+  <a class="brand" data-bt="/index.php" href="https://sven.mymxrealty.com/index.php" title="Miranda Executive Realty · Sven Homes">
+    <img class="mx" src="../../assets/img/mx-logo.png" alt="Miranda Executive Realty">
+    <img class="sh" src="../../assets/img/sven-homes-logo.png" alt="Sven Homes">
+  </a>
   <nav>
-    <a href="https://sven.homes" id="searchLink" class="hide-sm hide-md">Search all homes</a>
-    <a href="https://sven.homes" id="contactLink" class="cta">Contact<span class="hide-sm"> Sven</span></a>
+    <a class="hide-md" data-bt="/index.php?showagency=1&amp;rtype=map" href="https://sven.mymxrealty.com/index.php?showagency=1&amp;rtype=map">Search Homes</a>
+    <a class="hide-md" data-bt="/seller/valuation/" href="https://sven.mymxrealty.com/seller/valuation/">Sell</a>
+    <a class="hide-md" data-bt="/pages/about" href="https://sven.mymxrealty.com/pages/about">About</a>
+    <a class="hide-md" data-bt="/blog.php" href="https://sven.mymxrealty.com/blog.php">Blog</a>
+    <a class="cta" data-bt="/contact.php" href="https://sven.mymxrealty.com/contact.php">Contact</a>
   </nav>
 </header>
 
@@ -281,9 +286,9 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="../../assets/js/config.js?v=202612181836"></script>
-<script src="../../assets/js/map-theme.js?v=202612181836"></script>
+<script src="../../assets/js/config.js?v=202612191211"></script>
+<script src="../../assets/js/map-theme.js?v=202612191211"></script>
 <script>window.OH_DATA = "../../data/open-houses/latest.json";</script>
-<script src="../../assets/js/open-houses.js?v=202612181836"></script>
+<script src="../../assets/js/open-houses.js?v=202612191211"></script>
 </body>
 </html>

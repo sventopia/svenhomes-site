@@ -145,9 +145,7 @@
       if (open) { setView("list"); $("scroll").scrollTop = 0; }
     };
     const src = { utm_medium: "map", utm_campaign: "open-houses" };
-    $("brandLink").href = S.withSource(S.mainSite, src);
-    $("searchLink").href = S.withSource(S.mainSite, src);
-    $("contactLink").href = S.withSource(S.contactUrl, src);
+    S.wireHeader(src);
   }
 
   // ---------- render ----------
