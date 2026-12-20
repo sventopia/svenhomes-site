@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>South Florida Train and Airport Map | Sven Homes</title>
+<meta name="description" content="Map of MIA, FLL and DJT airports and the trains that link them: Brightline to Orlando (MCO), Tri-Rail, Amtrak, Metrorail, Metromover and planned Broward rail.">
+<link rel="canonical" href="https://maps.sven.homes/south-florida/planes-and-trains/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
+<meta property="og:title" content="Planes and Trains · Navigating SoFlo">
+<meta property="og:description" content="South Florida's airports and the trains that connect them: Brightline up to Orlando International, Tri-Rail, Amtrak, Metrorail, Metromover, and the planned Fort Lauderdale to Aventura commuter rail.">
+<meta property="og:url" content="https://maps.sven.homes/south-florida/planes-and-trains/">
+<meta property="og:image" content="https://maps.sven.homes/assets/img/og-planes-and-trains.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Map of South Florida's airports and train lines, from Miami to Orlando">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://maps.sven.homes/south-florida/planes-and-trains/","url":"https://maps.sven.homes/south-florida/planes-and-trains/","name":"South Florida Train and Airport Map | Sven Homes","description":"Map of MIA, FLL and DJT airports and the trains that link them: Brightline to Orlando (MCO), Tri-Rail, Amtrak, Metrorail, Metromover and planned Broward rail.","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"Sven Homes Maps","url":"https://maps.sven.homes/"},"author":{"@id":"https://maps.sven.homes/#sven"},"about":[{"@type":"Airport","name":"Miami International Airport","iataCode":"MIA"},{"@type":"Airport","name":"Fort Lauderdale-Hollywood International Airport","iataCode":"FLL"},{"@type":"Airport","name":"President Donald J. Trump International Airport"},{"@type":"Airport","name":"Orlando International Airport","iataCode":"MCO"}]},{"@type":"Person","@id":"https://maps.sven.homes/#sven","name":"Sven Koppány","jobTitle":"Realtor","telephone":"+1-954-243-2410","url":"https://sven.mymxrealty.com/","worksFor":{"@type":"RealEstateAgent","name":"Miranda Executive Realty","telephone":"+1-954-243-2410","address":{"@type":"PostalAddress","streetAddress":"2598 E Sunrise Blvd","addressLocality":"Fort Lauderdale","addressRegion":"FL","postalCode":"33304","addressCountry":"US"}}}]}</script>
+<link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612200045">
+<style>
+  body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
+  .panel{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--ivory)}
+  .panel-head{padding:1rem 1rem .6rem;border-bottom:1px solid var(--line)}
+  .panel-head h1{margin:0;font-size:1.35rem;line-height:1.2;color:var(--atlantic)}
+  .panel-head p{margin:.3rem 0 .7rem;color:var(--muted);font-size:.92rem;line-height:1.4}
+  .search{width:100%;padding:.55rem .7rem;border:1px solid var(--line);border-radius:999px;background:#fff}
+  .scroll{flex:1;overflow:auto;min-height:0}
+  .towns{list-style:none;margin:0;padding:.4rem .5rem}
+  .towns li{display:flex;align-items:center;gap:.65rem;padding:.5rem .55rem;border-radius:var(--radius);cursor:pointer;border:1px solid transparent}
+  .towns li:hover,.towns li.active{background:#fff;border-color:var(--line)}
+  .towns .sw{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid rgba(13,42,71,.35);background:#5d93cc}
+  .towns .nm{font-weight:600;color:var(--atlantic);line-height:1.2}
+  .towns .mt{font-size:.8rem;color:var(--muted)}
+  .towns .pop{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;color:var(--atlantic);white-space:nowrap}
+  .towns .sep{cursor:default;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.8rem .55rem .3rem;border:0;background:none!important}
+  .panel-foot{padding:.75rem 1rem 1.25rem;border-top:1px solid var(--line)}
+  #map{min-height:0;position:relative;background:#10304f}
+  .maplibregl-ctrl-attrib{background:rgba(13,42,71,.75)!important;color:var(--sand)}.maplibregl-ctrl-attrib a{color:var(--sand)!important}
+  .maplibregl-popup-content{padding:0;border-radius:var(--radius);overflow:hidden auto;width:280px;max-height:calc(100vh - 260px)}
+  .maplibregl-popup{z-index:6}
+  .maplibregl-popup-close-button{font-size:20px;padding:2px 8px;color:var(--muted)}
+  .info,.legend,.maplibregl-popup-content{font-family:"Outfit",system-ui,-apple-system,sans-serif}
+  .info{padding:.85rem 1rem 1rem;color:var(--ink)}
+  .info h2{margin:0;font-size:1.3rem;line-height:1.15;color:var(--atlantic)}
+  .info .sub{color:var(--muted);font-size:.9rem;margin:.15rem 0 .5rem}
+  .info .bd{font-size:.9rem;line-height:1.45}
+  .info .ask{display:block;text-align:center;margin-top:.75rem;border:1.5px solid var(--atlantic);color:var(--atlantic);text-decoration:none;padding:.45rem;border-radius:8px;font-weight:600}
+  .info .hl{margin-top:.45rem;max-height:9.5em;overflow:auto;font-size:.85rem}
+  .info .hl a{color:var(--cobalt);text-decoration:none}
+  .info .hl a:hover{text-decoration:underline}
+  .info .more{margin-top:.7rem;padding-top:.6rem;border-top:1px solid rgba(23,65,106,.12)}
+  .info .mh{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:.2rem}
+  .info .oh{display:block;margin-top:.3rem;font-weight:600;color:var(--cobalt);text-decoration:none;font-size:.9rem}
+  .info .oh:hover{text-decoration:underline}
+  .layers{position:absolute;top:10px;left:10px;z-index:2;display:flex;flex-wrap:wrap;max-width:min(440px,calc(100% - 64px));border:1px solid rgba(233,216,190,.35);border-radius:8px;overflow:hidden;background:rgba(13,42,71,.88)}
+  .layers button{border:0;background:transparent;color:#E9D8BE;font-family:inherit;font-size:.78rem;font-weight:600;padding:.45rem .62rem;cursor:pointer}
+  .layers button+button{border-left:1px solid rgba(233,216,190,.28)}
+  .layers button[aria-pressed=true]{background:#FCFAF6;color:#17416A}
+  .legend{position:absolute;left:10px;bottom:28px;z-index:2;background:rgba(13,42,71,.88);color:var(--ivory);border:1px solid rgba(233,216,190,.25);border-radius:8px;padding:.4rem .6rem;font-size:.78rem;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;max-width:min(520px,calc(100% - 20px))}
+  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
+  .legend i.dot{width:8px;height:8px;border-radius:50%;background:#FCFAF6;box-shadow:0 0 0 3px rgba(252,250,246,.28)}
+  .legend i.ln{width:16px;height:0;border-top:3px solid #E9D8BE;border-radius:0;vertical-align:3px}
+  .back{display:inline-block;margin:0 0 .25rem;font-size:.85rem;font-weight:600;color:var(--cobalt);text-decoration:none}
+  .back[hidden]{display:none}
+  .towns li.county{padding:.75rem .6rem;border-color:var(--line);background:#fff;margin-bottom:.45rem}
+  .towns li.county:hover{border-color:var(--atlantic)}
+  .towns li.county .nm{font-size:1.05rem}
+  #sheet{display:none}
+  .mbar{display:none}
+  @media (max-width:820px){
+    body{height:100vh;height:100svh}
+    .site-header{flex:none}
+    .mbar{display:flex;flex:none;align-items:center;gap:.5rem;padding:.45rem .6rem;background:var(--ivory);border-bottom:1px solid var(--line)}
+    .mbar .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;width:9.5rem}
+    .mbar .seg button{flex:1;border:0;background:none;padding:.4rem .3rem;cursor:pointer}
+    .mbar .seg button+button{border-left:1px solid var(--line)}
+    .mbar .seg button[aria-pressed=true]{background:var(--atlantic);color:var(--ivory)}
+    .mcount{margin-left:auto;font-size:.8rem;color:var(--muted)}
+    .app{display:block;position:relative;flex:1;min-height:0}
+    #map{position:absolute;inset:0}
+    .panel{position:absolute;inset:0;z-index:3;display:none;border-right:0}
+    body.view-list .panel{display:flex}
+    .panel-head{padding:.7rem .75rem .6rem}
+    .panel-head h1{font-size:1.15rem}
+    .search{font-size:16px}
+    .legend{bottom:44px;left:8px;font-size:.72rem;gap:.5rem}
+    #sheet{display:block;position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:70%;overflow-y:auto;background:#fff;
+      border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom)}
+    #sheet[hidden]{display:none}
+    #sheet .info{padding:1rem 1.1rem 1.1rem}
+    .sheet-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(13,42,71,.08);color:var(--atlantic);font-size:1.4rem;line-height:1;cursor:pointer}
+    body.pop-open .legend{display:none}
+  }
+</style>
+<style>
+  .kicker{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#b07a35;margin:0 0 .15rem}
+  .sec-h{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.9rem 1rem .3rem;margin:0;font-weight:600}
+  .cards{list-style:none;margin:0;padding:0 .5rem}
+  .cards li{padding:.55rem .55rem;border-radius:var(--radius);cursor:pointer;border:1px solid transparent}
+  .cards li:hover,.cards li.active{background:#fff;border-color:var(--line)}
+  .cards .nm{font-weight:600;color:var(--atlantic);line-height:1.25;display:flex;align-items:center;gap:.45rem}
+  .cards .tx{font-size:.84rem;color:var(--ink);line-height:1.4;margin-top:.15rem}
+  .cards .tx a{color:var(--cobalt)}
+  .code{display:inline-grid;place-items:center;min-width:2.6rem;height:1.5rem;border-radius:999px;background:var(--atlantic);color:#fff;font-size:.75rem;font-weight:700;letter-spacing:.04em;box-shadow:0 0 0 2px #E5A663}
+  .ln-sw{flex:none;width:22px;height:5px;border-radius:3px}
+  .ln-sw.planned{background:repeating-linear-gradient(90deg,#b9a68a 0 5px,transparent 5px 8px)!important;height:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:.3rem;margin:.35rem 0 .2rem}
+  .chip{display:inline-flex;align-items:center;gap:.3rem;font-size:.75rem;font-weight:600;padding:.15rem .5rem;border-radius:999px;background:#eef2f6;color:var(--atlantic)}
+  .chip i{width:10px;height:10px;border-radius:50%}
+  .legend button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center}
+  .legend button[aria-pressed=false]{opacity:.4;text-decoration:line-through}
+  .legend i.ln{border-top-width:4px}
+  .legend i.pl{width:16px;height:0;border-top:3px dashed #E9D8BE;border-radius:0;vertical-align:3px}
+  .legend i.ap{width:14px;height:14px;border-radius:50%;background:#17416A;box-shadow:0 0 0 2px #E5A663}
+  #stations li .nm{font-weight:500}
+  #views .sm{display:none}
+  @media (max-width:820px){#views .lg{display:none}#views .sm{display:inline}.legend{font-size:.74rem}}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" data-bt="/index.php" href="https://sven.mymxrealty.com/index.php" title="Miranda Executive Realty · Sven Homes">
+    <img class="mx" src="../../assets/img/mx-logo.png" alt="Miranda Executive Realty">
+    <img class="sh" src="../../assets/img/sven-homes-logo.png" alt="Sven Homes">
+  </a>
+  <nav>
+    <a class="hide-md" data-bt="/index.php?showagency=1&amp;rtype=map" href="https://sven.mymxrealty.com/index.php?showagency=1&amp;rtype=map">Search Homes</a>
+    <a class="hide-md" data-bt="/seller/valuation/" href="https://sven.mymxrealty.com/seller/valuation/">Sell</a>
+    <a class="hide-md" data-bt="/pages/about" href="https://sven.mymxrealty.com/pages/about">About</a>
+    <a class="hide-md" data-bt="/blog.php" href="https://sven.mymxrealty.com/blog.php">Blog</a>
+    <a class="cta" data-bt="/contact.php" href="https://sven.mymxrealty.com/contact.php">Contact</a>
+  </nav>
+</header>
+
+<div class="mbar">
+  <div class="seg" id="m-view"><button type="button" data-v="map" aria-pressed="true">Map</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
+  <span class="mcount" id="m-count">Navigating SoFlo</span>
+</div>
+
+<div class="app">
+  <aside class="panel">
+    <div class="panel-head">
+      <p class="kicker">Navigating SoFlo</p>
+      <h1 id="title">Planes and Trains</h1>
+      <p id="intro">South Florida's three airports, MIA, FLL and DJT, and the trains that connect them. Brightline runs all the way to Orlando International (MCO). Tap a station or an airport.</p>
+      <input class="search" id="search" type="search" placeholder="Find a station" autocomplete="off" aria-label="Find a station">
+    </div>
+    <div class="scroll" id="scroll">
+      <div id="lists">
+      <h2 class="sec-h">Airports</h2>
+      <ul class="cards" id="airports">
+        <li data-airport="MIA"><div class="nm"><span class="code">MIA</span>Miami International Airport</div><div class="tx">The MIA Mover runs from the terminal to the Miami Intermodal Center, where Tri-Rail (Miami Airport station) and Metrorail's Orange Line stop.</div></li>
+        <li data-airport="FLL"><div class="nm"><span class="code">FLL</span>Fort Lauderdale-Hollywood International Airport</div><div class="tx">Tri-Rail's Fort Lauderdale Airport station is west of the airport, with a shuttle bus to the terminals. Broward Commuter Rail South plans a station on the east side.</div></li>
+        <li data-airport="DJT"><div class="nm"><span class="code">DJT</span>President Donald J. Trump International Airport</div><div class="tx">No train reaches the terminal. The nearest stations are Tri-Rail and Amtrak's West Palm Beach station and Brightline's West Palm Beach station, a short drive or bus ride away.</div></li>
+        <li data-airport="MCO"><div class="nm"><span class="code">MCO</span>Orlando International Airport</div><div class="tx">Brightline's Orlando station is inside the airport, at Terminal C.</div></li>
+      </ul>
+      <h2 class="sec-h">Train lines</h2>
+      <ul class="cards" id="lines">
+        <li data-line="brightline"><div class="nm"><span class="ln-sw" style="background:#F5D547"></span>Brightline</div><div class="tx">Higher-speed intercity train from MiamiCentral to Aventura, Fort Lauderdale, Boca Raton, West Palm Beach and Orlando International Airport (MCO).</div></li>
+        <li data-line="tri-rail"><div class="nm"><span class="ln-sw" style="background:#3FB0A8"></span>Tri-Rail</div><div class="tx">Commuter train from Mangonia Park in Palm Beach County to the Miami Airport station at the Miami Intermodal Center, with a stop at Fort Lauderdale Airport and a link into MiamiCentral downtown.</div></li>
+        <li data-line="amtrak"><div class="nm"><span class="ln-sw" style="background:#6FA8F0"></span>Amtrak</div><div class="tx">Long-distance trains from Miami through Hollywood, Fort Lauderdale, Deerfield Beach, Delray Beach and West Palm Beach, then inland to Orlando and on to New York and Chicago. South of West Palm Beach it shares Tri-Rail's track and stations.</div></li>
+        <li data-line="metrorail"><div class="nm"><span class="ln-sw" style="background:#F0913A"></span>Metrorail</div><div class="tx">Miami-Dade's elevated rail. The Orange Line runs to Miami International Airport, and both lines meet Tri-Rail and pass through downtown Miami.</div></li>
+        <li data-line="metromover"><div class="nm"><span class="ln-sw" style="background:#E57AA6"></span>Metromover</div><div class="tx">Free automated people mover looping through downtown Miami, Brickell and Omni, with stops near MiamiCentral and Government Center.</div></li>
+        <li data-line="mia-mover"><div class="nm"><span class="ln-sw" style="background:#B39DDB"></span>MIA Mover</div><div class="tx">Free people mover between MIA's terminal and the Miami Intermodal Center.</div></li>
+      </ul>
+      <h2 class="sec-h">Planned</h2>
+      <ul class="cards" id="planned">
+        <li data-line="bcr-south"><div class="nm"><span class="ln-sw planned"></span>Broward Commuter Rail South</div><div class="tx">Planned commuter rail on the FEC tracks from Aventura north to Fort Lauderdale, with stations planned in Hollywood, at FLL Airport and in South Fort Lauderdale near Broward Health Medical Center. Service is planned for December 2032. The line and stations on this map are our estimate, not official locations: see <a href="https://www.fdot.gov/projects/broward-commuter-rail-south/home" rel="noopener">FDOT</a> and <a href="https://www.broward.org/bct/BrowardCommuterRails" rel="noopener">Broward County</a>.</div></li>
+      </ul>
+      </div>
+      <h2 class="sec-h" id="st-h">Stations</h2>
+      <ul class="cards" id="stations"></ul>
+      <div class="panel-foot disclaimer" id="disclaimer"></div>
+    </div>
+  </aside>
+  <div id="map">
+    <div class="layers" id="views" role="group" aria-label="View">
+      <button type="button" data-view="sofla" aria-pressed="true"><span class="lg">South Florida</span><span class="sm">SoFlo</span></button>
+      <button type="button" data-view="miami" aria-pressed="false"><span class="lg">Downtown </span>Miami</button>
+      <button type="button" data-view="orlando" aria-pressed="false"><span class="lg">To </span>Orlando<span class="lg"> (MCO)</span></button>
+    </div>
+    <div id="sheet" hidden></div>
+    <div class="legend" id="legend"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="../../assets/js/config.js?v=202612201230"></script>
+<script src="../../assets/js/map-theme.js?v=202612200045"></script>
+<script src="../../assets/js/planes-trains.js?v=2"></script>
+</body>
+</html>

@@ -57,6 +57,8 @@ window.SVEN.maps = [
     covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "The People of {name}", hoods: true },
   { path: "broward/open-houses/", label: "Broward open houses", note: "This weekend, updated every 6 hours",
     covers: { counties: ["broward"] }, place: "Open houses in {name} this weekend", hoods: true },
+  { path: "south-florida/planes-and-trains/", label: "Navigating SoFlo", note: "Planes and Trains: airports and rail",
+    covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "Trains and airports near {name}", hoods: true },
 ];
 // The maps that cover a place (a town slug and its county; hood slug optional), with links that open at it.
 window.SVEN.mapsFor = function (town, county, hood) {
