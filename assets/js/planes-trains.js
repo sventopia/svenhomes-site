@@ -71,10 +71,10 @@
     if (fly !== false) map.easeTo({ center: a.at, zoom: Math.max(map.getZoom(), 11.5), padding: cardPad(), duration: 700 });
   }
   function selectLine(id) {
-    const f = data.lines.features.find((x) => x.properties.service === id); if (!f) return;
+    const fs = data.lines.features.filter((x) => x.properties.service === id); if (!fs.length) return;
     const xs = [], ys = [];
     const walk = (c) => typeof c[0] === "number" ? (xs.push(c[0]), ys.push(c[1])) : c.forEach(walk);
-    walk(f.geometry.coordinates);
+    fs.forEach((f) => walk(f.geometry.coordinates));
     if (hidden.has(id)) toggle(id);
     setView("map");
     map.fitBounds([[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]], { padding: phone() ? 30 : 60, duration: 800 });
@@ -94,8 +94,7 @@
   function toggle(id) {
     hidden.has(id) ? hidden.delete(id) : hidden.add(id);
     const show = ["!", ["in", ["get", "service"], ["literal", [...hidden]]]];
-    for (const l of ["ln-case", "ln", "ln-amtrak", "ln-planned"]) map.setFilter(l, l === "ln" ? ["all", show, ["!=", ["get", "kind"], "planned"], ["!=", ["get", "service"], "amtrak"]]
-      : l === "ln-amtrak" ? ["all", show, ["==", ["get", "service"], "amtrak"]] : l === "ln-planned" ? ["all", show, ["==", ["get", "kind"], "planned"]] : ["all", show, ["!=", ["get", "kind"], "planned"]]);
+    for (const l of ["ln-case", "ln", "ln-planned"]) map.setFilter(l, l === "ln-planned" ? ["all", show, ["==", ["get", "kind"], "planned"]] : ["all", show, ["!=", ["get", "kind"], "planned"]]);
     const stShow = ["any", ...["brightline", "tri-rail", "amtrak", "metrorail", "metromover", "mia-mover", "bcr-south"].filter((s) => !hidden.has(s)).map((s) => ["in", "|" + s + "|", ["get", "svc"]])];
     for (const l of ["st", "st-names", "st-planned"]) map.setFilter(l, l === "st-planned" ? ["all", ["==", ["get", "planned"], true], stShow] : ["all", ["!=", ["get", "planned"], true], stShow]);
     map.setFilter("st-planned-names", ["all", ["==", ["get", "planned"], true], stShow]);
@@ -147,13 +146,15 @@
       const W = (k) => ["match", ["get", "kind"], "intercity", k * 1.25, "commuter", k * 1.1, "metro", k, k * 0.8];
       const width = (k) => ["interpolate", ["linear"], ["zoom"], 7, ["*", 0.5, W(k)], 10, W(k), 14, ["*", 1.7, W(k)]];
       const notPlanned = ["!=", ["get", "kind"], "planned"];
+      // Shared track (Tri-Rail with Amtrak, Tri-Rail with Brightline into MiamiCentral) is drawn like a subway map:
+      // each service's shared pieces carry a lane ("off": +1 or -1) and move about half a line width to that side.
+      const lane = (k7, k10, k14) => ["interpolate", ["linear"], ["zoom"],
+        7, ["*", ["coalesce", ["get", "off"], 0], k7], 10, ["*", ["coalesce", ["get", "off"], 0], k10], 14, ["*", ["coalesce", ["get", "off"], 0], k14]];
+      const offset = lane(1.1, 2.2, 3.7);
       map.addLayer({ id: "ln-case", type: "line", source: "lines", filter: notPlanned, layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": "#0a1f36", "line-width": width(5.6), "line-opacity": 0.85 } });
-      // Amtrak shares Tri-Rail's track: drawn wider underneath, so both colors show.
-      map.addLayer({ id: "ln-amtrak", type: "line", source: "lines", filter: ["==", ["get", "service"], "amtrak"], layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ["get", "color"], "line-width": width(5.2) } });
-      map.addLayer({ id: "ln", type: "line", source: "lines", filter: ["all", notPlanned, ["!=", ["get", "service"], "amtrak"]], layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": ["get", "color"], "line-width": width(2.8) } });
+        paint: { "line-color": "#0a1f36", "line-width": width(4.6), "line-opacity": 0.85, "line-offset": offset } });
+      map.addLayer({ id: "ln", type: "line", source: "lines", filter: notPlanned, layout: { "line-cap": "round", "line-join": "round" },
+        paint: { "line-color": ["get", "color"], "line-width": width(2.8), "line-offset": offset } });
       // The planned line runs on the Brightline track: drawn beside it, dashed.
       map.addLayer({ id: "ln-planned", type: "line", source: "lines", filter: ["==", ["get", "kind"], "planned"],
         paint: { "line-color": "#E9D8BE", "line-width": ["interpolate", ["linear"], ["zoom"], 8, 2, 13, 3.5], "line-dasharray": [2, 1.4],
