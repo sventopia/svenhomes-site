@@ -20,10 +20,12 @@
   const phone = () => window.matchMedia("(max-width:820px)").matches;
   const setUrl = (k, v) => { const u = new URL(location.href); v ? u.searchParams.set(k, v) : u.searchParams.delete(k); history.replaceState(null, "", u); };
 
-  let map, popup = null, allBounds = null;
+  let map, popup = null, allBounds = null, refreshing = false;
   let places = [], bySlug = {}, counties = [], byCounty = {}, labels = {};
   let hoods = [], byHood = {}, hoodsByTown = {}, hoodLabels = {};
   let stats = null, flying = null, beach = null;
+  let hoodFeatures = [];
+  let beachBins = null;
   let county = null, selected = null, hoodSel = null;
   const LAYERS = { "flying-out": 1, beach: 1 };
   let view = LAYERS[new URLSearchParams(location.search).get("layer")] ? new URLSearchParams(location.search).get("layer") : "people";
@@ -114,7 +116,9 @@
       html = list.map(hoodLi).join("");
       title = p.name;
       const dash = list.some((h) => !peopleOf("hoods", h.id)) ? " A dash means no census block is centered in that area, so its people are counted with the neighborhood around it." : "";
-      intro = withLayer("places", p.slug, `${words(peopleOf("places", p.slug))} in the 2020 Census. Neighborhoods below, largest first. A neighborhood drawn inside another is included in both.${dash}`);
+      intro = view === "beach"
+        ? `${words(peopleOf("places", p.slug))} in the 2020 Census. Neighborhoods below, largest first. The time on a row is that whole neighborhood. Click the map for the walk around a spot.`
+        : withLayer("places", p.slug, `${words(peopleOf("places", p.slug))} in the 2020 Census. Neighborhoods below, largest first. A neighborhood drawn inside another is included in both.${dash}`);
       back.hidden = false; back.textContent = "‹ " + SHORT[p.county] + " County";
     } else if (county) {
       const list = places.filter((p) => p.county === county);
@@ -133,7 +137,7 @@
       intro = view === "flying-out"
         ? "Each dot is 100 people, colored by the drive to DJT in West Palm Beach, FLL in Fort Lauderdale and MIA in Miami. Red is a shorter drive to DJT, yellow to FLL, blue to MIA. South of MIA the color continues to purple, and Florida City is purple. A color between the airports means those drives are about the same."
         : view === "beach"
-        ? "Each dot is 100 people, colored by the walk to a public ocean beach. Bright orange is about 5 minutes or less. The color passes through yellow and reaches lime green at one hour. A longer walk is left off the map."
+        ? "Each dot is 100 people, colored by the walk to a public ocean beach. Bright orange is about 5 minutes or less. The color passes through yellow and reaches lime green at one hour. A longer walk is left off the map. Click the map for the walk around that spot."
         : (stats
           ? `${words(stats.pop)} across Palm Beach, Broward and Miami-Dade. Each dot is 100 of them. Pick a county, or search.`
           : "Each dot is 100 people from the 2020 Census.");
@@ -214,32 +218,157 @@
     map.setFilter("hood-sel", ["==", ["get", "id"], hoodSel || ""]);
   }
 
+  // Beach clicks read the dots around the pointer. The town median stays on the
+  // list. Hue math matches color_of() in build-south-florida-beach.py.
+  const BEACH_CELL = 0.003;
+  const BEACH_NEAR_M = 220;
+  const BEACH_MISS_M = 450;
+  function rgbHue(hex) {
+    const r = parseInt(hex.slice(1, 3), 16) / 255;
+    const g = parseInt(hex.slice(3, 5), 16) / 255;
+    const b = parseInt(hex.slice(5, 7), 16) / 255;
+    const maxc = Math.max(r, g, b), minc = Math.min(r, g, b), rangec = maxc - minc;
+    if (minc === maxc) return 0;
+    const rc = (maxc - r) / rangec, gc = (maxc - g) / rangec, bc = (maxc - b) / rangec;
+    let h = r === maxc ? bc - gc : g === maxc ? 2 + rc - bc : 4 + gc - rc;
+    h = (h / 6) % 1;
+    if (h < 0) h += 1;
+    return h * 360;
+  }
+  function minutesFromColor(hex) {
+    if (hex === "#1b3f7a") return null;
+    const hue = rgbHue(hex);
+    if (hue <= 28.6) return 5;
+    const along = hue <= 52
+      ? 0.5 * (hue - 28) / (52 - 28)
+      : 0.5 + 0.5 * (hue - 52) / (96 - 52);
+    return 5 + along * 55;
+  }
+  function metersBetween(x1, y1, x2, y2) {
+    const scale = Math.cos(((y1 + y2) / 2) * Math.PI / 180);
+    return Math.hypot((x1 - x2) * scale, y1 - y2) * 111320;
+  }
+  function indexBeach(geo) {
+    beachBins = new Map();
+    for (const f of geo.features) {
+      const x = f.geometry.coordinates[0], y = f.geometry.coordinates[1];
+      const m = minutesFromColor(f.properties.c);
+      if (m == null) continue;
+      const key = Math.floor(x / BEACH_CELL) + "," + Math.floor(y / BEACH_CELL);
+      const bin = beachBins.get(key);
+      if (bin) bin.push({ x: x, y: y, m: m });
+      else beachBins.set(key, [{ x: x, y: y, m: m }]);
+    }
+  }
+  function minutesNear(x, y) {
+    if (!beachBins) return null;
+    const cx = Math.floor(x / BEACH_CELL), cy = Math.floor(y / BEACH_CELL);
+    let best = null, bestD = Infinity;
+    const pool = [];
+    for (let ix = cx - 2; ix <= cx + 2; ix++) {
+      for (let iy = cy - 2; iy <= cy + 2; iy++) {
+        const bin = beachBins.get(ix + "," + iy);
+        if (!bin) continue;
+        for (const p of bin) {
+          const d = metersBetween(x, y, p.x, p.y);
+          if (d < bestD) { bestD = d; best = p; }
+          if (d <= BEACH_MISS_M + BEACH_NEAR_M) pool.push(p);
+        }
+      }
+    }
+    if (!best || bestD > BEACH_MISS_M) return null;
+    const cluster = pool.filter((p) => metersBetween(best.x, best.y, p.x, p.y) <= BEACH_NEAR_M);
+    const vals = (cluster.length ? cluster : [best]).map((p) => p.m).sort((a, b) => a - b);
+    const n = vals.length;
+    const med = n % 2 ? vals[(n - 1) / 2] : (vals[n / 2 - 1] + vals[n / 2]) / 2;
+    return Math.round(med);
+  }
+  function ringHas(ring, x, y) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const yi = ring[i][1], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < (ring[j][0] - ring[i][0]) * (y - yi) / (yj - yi) + ring[i][0]) inside = !inside;
+    }
+    return inside;
+  }
+  function geomHas(geom, x, y) {
+    const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
+    return polys.some((rings) => ringHas(rings[0], x, y) && !rings.slice(1).some((hole) => ringHas(hole, x, y)));
+  }
+  function hoodAt(x, y) {
+    let best = null;
+    for (const f of hoodFeatures) {
+      const b = f.properties.bbox;
+      if (!b || x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+      if (!geomHas(f.geometry, x, y)) continue;
+      if (!best || f.properties.sq_mi < best.sq_mi) best = f.properties;
+    }
+    return best;
+  }
+  function spotPhrase(min) {
+    if (min == null || min > 60) return "Around this spot, a walk to a public beach is over an hour.";
+    if (min <= 5) return "Around this spot, a walk to a public beach is about 5 minutes or less.";
+    const unit = min === 1 ? "minute" : "minutes";
+    return `Around this spot, a walk to a public beach is about ${min} ${unit}.`;
+  }
+  function spotHtml(title, sub, phrase, townSlug, hoodSlug, linkName, askId) {
+    const links = townSlug ? moreLinks(townSlug, hoodSlug, linkName) + ask(linkName, askId) : "";
+    return `<div class="info"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div><div class="bd">${phrase}</div>${links}</div>`;
+  }
+  function placeSelection(countyId, townSlug, hoodId) {
+    county = countyId;
+    selected = townSlug;
+    hoodSel = hoodId;
+    setUrl("county", countyId);
+    setUrl("town", townSlug);
+    setUrl("hood", hoodId ? byHood[hoodId].slug : null);
+    $("search").value = "";
+    renderPanel();
+    restyle();
+  }
+  function beachClick(e) {
+    const x = e.lngLat.lng, y = e.lngLat.lat;
+    const hood = hoodAt(x, y);
+    const town = featureAt(e.point, "fill");
+    const p = town && bySlug[town.properties.slug];
+    const phrase = spotPhrase(minutesNear(x, y));
+    if (hood) {
+      placeSelection(hood.county, hood.town, hood.id);
+      showCard(spotHtml(hood.name, "Neighborhood · " + hood.town_name, phrase, hood.town, hood.slug, hood.name, hood.id), [x, y]);
+      return;
+    }
+    if (p) {
+      placeSelection(p.county, p.slug, null);
+      showCard(spotHtml(p.name, p.type + " · " + SHORT[p.county] + " County", phrase, p.slug, "", p.name, p.slug), [x, y]);
+      return;
+    }
+    const c = featureAt(e.point, "county-hit");
+    if (!c) return;
+    const name = SHORT[c.properties.id] + " County";
+    placeSelection(c.properties.id, null, null);
+    showCard(spotHtml(name, "County", phrase, null), [x, y]);
+  }
+
   function featureAt(point, layer, pred) {
     if (!map.getLayer(layer)) return null;
     return map.queryRenderedFeatures(point, { layers: [layer] }).find(pred || (() => true)) || null;
   }
 
   function showCard(html, at) {
+    refreshing = true;
     if (popup) popup.remove();
+    refreshing = false;
     if (phone()) {
       setView("map");
       const sheet = $("sheet");
       sheet.innerHTML = `<button type="button" class="sheet-x" aria-label="Close">×</button>${html}`;
       sheet.hidden = false; document.body.classList.add("pop-open");
       sheet.querySelector(".sheet-x").onclick = () => popup && popup.remove();
-      popup = { remove() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("pop-open"); popup = null; clearSelection(); } };
+      popup = { remove() { sheet.hidden = true; sheet.innerHTML = ""; document.body.classList.remove("pop-open"); popup = null; if (!refreshing) clearSelection(); } };
     } else {
       popup = new maplibregl.Popup({ offset: 12, maxWidth: "300px", anchor: "left", closeOnClick: false }).setLngLat(at).setHTML(html).addTo(map);
-      popup.on("close", () => { popup = null; clearSelection(); });
+      popup.on("close", () => { popup = null; if (!refreshing) clearSelection(); });
     }
-  }
-  function fillCard(html) {
-    if (!popup) return;
-    if (phone()) {
-      const sheet = $("sheet");
-      sheet.innerHTML = `<button type="button" class="sheet-x" aria-label="Close">×</button>${html}`;
-      sheet.querySelector(".sheet-x").onclick = () => popup && popup.remove();
-    } else if (popup.setHTML) popup.setHTML(html);
   }
   function legendHtml() {
     const ramp = (beach && beach.ramp) || { fast: "#fb8926", mid: "#fbe44b", hour: "#79ed2c", over: "#1b3f7a" };
@@ -275,8 +404,8 @@
       if (county) fitCounty(county);
       else map.fitBounds(allBounds, { padding: pad(), duration: 450 });
     }
-    if (hoodSel) fillCard(hoodHtml(byHood[hoodSel]));
-    else if (selected) fillCard(townHtml(bySlug[selected]));
+    if (hoodSel) showCard(hoodHtml(byHood[hoodSel]), pointOf(byHood[hoodSel].town, hoodSel));
+    else if (selected) showCard(townHtml(bySlug[selected]), pointOf(selected));
   }
   function clearSelection() {
     if (!selected && !hoodSel) return;
@@ -483,6 +612,7 @@
         paint: { "text-color": "#FCFAF6", "text-halo-color": "#0a1f36", "text-halo-width": 1.6 } });
 
       map.on("click", (e) => {
+        if (view === "beach") return beachClick(e);
         const h = featureAt(e.point, "hood-fill");
         if (h) return selectHood(h.properties.id);
         const t = featureAt(e.point, "fill");
@@ -547,6 +677,7 @@
     lab.features.forEach((f) => { labels[f.properties.slug] = f.geometry.coordinates; });
     counties = cty.features.map((f) => f.properties);
     counties.forEach((c) => { byCounty[c.id] = c; });
+    hoodFeatures = hgeo.features;
     hoods = hgeo.features.map((f) => f.properties);
     hoods.forEach((h) => { byHood[h.id] = h; (hoodsByTown[h.town] = hoodsByTown[h.town] || []).push(h); });
     hlab.features.forEach((f) => { hoodLabels[f.properties.id] = f.geometry.coordinates; });
@@ -559,6 +690,8 @@
     renderPanel();
     syncLayer();
     wire();
-    initMap(geo, lab, cty, hgeo, hlab, dots, buildColors(dots, fly.rgb, "Flying out"), buildColors(dots, beachData.rgb, "A walk to the beach", (beachData.ramp && beachData.ramp.over) || "#1b3f7a"));
+    const beachGeo = buildColors(dots, beachData.rgb, "A walk to the beach", (beachData.ramp && beachData.ramp.over) || "#1b3f7a");
+    indexBeach(beachGeo);
+    initMap(geo, lab, cty, hgeo, hlab, dots, buildColors(dots, fly.rgb, "Flying out"), beachGeo);
   }).catch((err) => { $("towns").innerHTML = `<li class="sep">Could not load the map data.</li>`; console.error(err); });
 })();
