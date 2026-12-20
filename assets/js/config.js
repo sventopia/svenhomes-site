@@ -53,6 +53,8 @@ window.SVEN.wireHeader = function (extra) {
 //   place: the card line, with {name} for the town or neighborhood; hoods: true if it takes ?hood=
 window.SVEN.maps = [
   { path: "south-florida/cities/", label: "South Florida cities & towns", note: "Towns and neighborhoods in Palm Beach, Broward, Miami-Dade", hub: true },
+  { path: "south-florida/population/", label: "Life in SoFlo", note: "The People of South Florida",
+    covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "The People of {name}", hoods: true },
   { path: "broward/open-houses/", label: "Broward open houses", note: "This weekend, updated every 6 hours",
     covers: { counties: ["broward"] }, place: "Open houses in {name} this weekend", hoods: true },
 ];
