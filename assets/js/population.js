@@ -133,7 +133,7 @@
       intro = view === "flying-out"
         ? "Each dot is 100 people, colored by the drive to DJT in West Palm Beach, FLL in Fort Lauderdale and MIA in Miami. Red is a shorter drive to DJT, yellow to FLL, blue to MIA. South of MIA the color continues to purple, and Florida City is purple. A color between the airports means those drives are about the same."
         : view === "beach"
-        ? "Each dot is 100 people, colored by the walk to a public ocean beach. Bright orange is about 5 minutes or less. The color passes through yellow and reaches lime green at one hour. A walk longer than an hour is dark blue."
+        ? "Each dot is 100 people, colored by the walk to a public ocean beach. Bright orange is about 5 minutes or less. The color passes through yellow and reaches lime green at one hour. A longer walk is left off the map."
         : (stats
           ? `${words(stats.pop)} across Palm Beach, Broward and Miami-Dade. Each dot is 100 of them. Pick a county, or search.`
           : "Each dot is 100 people from the 2020 Census.");
@@ -247,7 +247,7 @@
       return '<span><i class="dot" style="background:#f55542;box-shadow:none"></i>DJT</span><span><i class="dot" style="background:#f6e864;box-shadow:none"></i>FLL</span><span><i class="dot" style="background:#3d84f5;box-shadow:none"></i>MIA</span><span><i class="dot" style="background:#bf3bf7;box-shadow:none"></i>South of MIA</span><span>A mix means a similar drive</span>';
     }
     if (view === "beach") {
-      return `<span><i class="dot" style="background:${ramp.fast};box-shadow:none"></i>5 min</span><span><i class="dot" style="background:${ramp.mid};box-shadow:none"></i>30 min</span><span><i class="dot" style="background:${ramp.hour};box-shadow:none"></i>1 hour</span><span><i class="dot" style="background:${ramp.over};box-shadow:none"></i>Over an hour</span>`;
+      return `<span><i class="dot" style="background:${ramp.fast};box-shadow:none"></i>5 min</span><span><i class="dot" style="background:${ramp.mid};box-shadow:none"></i>30 min</span><span><i class="dot" style="background:${ramp.hour};box-shadow:none"></i>1 hour</span><span>Over an hour is not shown</span>`;
     }
     return '<span><i class="dot"></i>100 people</span><span><i class="ln"></i>County line</span><span><i style="background:#5d93cc;opacity:.8"></i>City or town</span>';
   }
@@ -386,17 +386,18 @@
     };
   }
 
-  function buildColors(dots, b64, label) {
+  function buildColors(dots, b64, label, skip) {
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const coords = dots.features[0].geometry.coordinates;
     if (bin.length !== coords.length * 3) throw new Error(label + " colors do not match the dots");
     const hex = "0123456789abcdef";
-    const features = new Array(coords.length);
+    const features = [];
     for (let i = 0; i < coords.length; i++) {
       const o = i * 3;
       let c = "#";
       for (let k = 0; k < 3; k++) { const v = bin[o + k]; c += hex[v >> 4] + hex[v & 15]; }
-      features[i] = { type: "Feature", properties: { c: c }, geometry: { type: "Point", coordinates: coords[i] } };
+      if (skip && c === skip) continue;
+      features.push({ type: "Feature", properties: { c: c }, geometry: { type: "Point", coordinates: coords[i] } });
     }
     return { type: "FeatureCollection", features: features };
   }
@@ -534,7 +535,7 @@
   }
 
   const files = ["municipalities", "labels", "counties", "neighborhoods", "neighborhood-labels"].map((n) => ROOT + "data/south-florida/" + n + ".geojson");
-  Promise.all(files.concat([ROOT + "data/south-florida/population.json", ROOT + "data/south-florida/population-dots.geojson", ROOT + "data/south-florida/flying.json", ROOT + "data/south-florida/beach.json"]).map((u) => fetch(u).then((r) => {
+  Promise.all(files.concat([ROOT + "data/south-florida/population.json", ROOT + "data/south-florida/population-dots.geojson", ROOT + "data/south-florida/flying.json", ROOT + "data/south-florida/beach.json?v=202612210200"]).map((u) => fetch(u).then((r) => {
     if (!r.ok) throw new Error(u);
     return r.json();
   }))).then(([geo, lab, cty, hgeo, hlab, pop, dots, fly, beachData]) => {
@@ -553,11 +554,11 @@
     $("disclaimer").innerHTML = `<p>${esc(pop.note)}</p>
       <p>City and county lines: ${counties.map((c) => esc(c.source) + esc(when(c.edited))).join("; ")}. Neighborhood lines are each city's published map. A dot is not an address, and the map says nothing about who those people are.</p>
       <p id="fly-note" ${view === "flying-out" ? "" : "hidden"}>Drive times are a free-flow estimate to each airport's arrivals road, not live traffic. The color shows which drive is shorter. South of MIA it turns purple, and Florida City is the purple end. A dot is not a driveway.</p>
-      <p id="beach-note" ${view === "beach" ? "" : "hidden"}>Walk times are a free-flow estimate on public streets and paths to the nearest public ocean beach, about 5 km/h, not live conditions. Bay and lake beaches are not included. A dot is not a driveway.</p>
+      <p id="beach-note" ${view === "beach" ? "" : "hidden"}>Walk times are a free-flow estimate on public streets and paths to the nearest public ocean beach, about 5 km/h, not live conditions. The walk uses the bridges. Bay and lake beaches are not included. A walk over an hour is left off the map. A dot is not a driveway.</p>
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
     renderPanel();
     syncLayer();
     wire();
-    initMap(geo, lab, cty, hgeo, hlab, dots, buildColors(dots, fly.rgb, "Flying out"), buildColors(dots, beachData.rgb, "A walk to the beach"));
+    initMap(geo, lab, cty, hgeo, hlab, dots, buildColors(dots, fly.rgb, "Flying out"), buildColors(dots, beachData.rgb, "A walk to the beach", (beachData.ramp && beachData.ramp.over) || "#1b3f7a"));
   }).catch((err) => { $("towns").innerHTML = `<li class="sep">Could not load the map data.</li>`; console.error(err); });
 })();
