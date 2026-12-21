@@ -2,10 +2,12 @@
 // Default view, The People of South Florida: one ivory dot per 100 people.
 // Flying out (?layer=flying-out): the same dots, colored by the drive to DJT, FLL and MIA.
 // A walk to the beach (?layer=beach): the same dots, colored by the walk to a public ocean beach.
+// The Dead (?layer=dead): the same dots, colored by the walk to a cemetery.
+//   Orange shapes are the grounds. Lime green is 30 minutes. A longer walk is left off.
 // Dots: data/south-florida/population-dots.geojson. Totals: population.json.
-// Colors: flying.json and beach.json.
-// Built by sven-homes/bin/build-south-florida-population.py, build-south-florida-flying.py
-// and build-south-florida-beach.py.
+// Colors: flying.json, beach.json and cemetery-walk.json.
+// Built by sven-homes/bin/build-south-florida-population.py, build-south-florida-flying.py,
+// build-south-florida-beach.py and build-south-florida-cemetery-walk.py.
 // ?county=<id> opens a county, ?town=<slug> a town, ?town=<slug>&hood=<slug> a neighborhood.
 (function () {
   const S = window.SVEN, $ = (id) => document.getElementById(id);
@@ -23,12 +25,14 @@
   let map, popup = null, allBounds = null, refreshing = false;
   let places = [], bySlug = {}, counties = [], byCounty = {}, labels = {};
   let hoods = [], byHood = {}, hoodsByTown = {}, hoodLabels = {};
-  let stats = null, flying = null, beach = null;
+  let stats = null, flying = null, beach = null, cemetery = null;
   let hoodFeatures = [];
-  let beachBins = null;
+  let beachBins = null, cemeteryBins = null;
   let county = null, selected = null, hoodSel = null;
-  const LAYERS = { "flying-out": 1, beach: 1 };
-  let view = LAYERS[new URLSearchParams(location.search).get("layer")] ? new URLSearchParams(location.search).get("layer") : "people";
+  const LAYERS = { "flying-out": 1, beach: 1, dead: 1 };
+  const asked = new URLSearchParams(location.search).get("layer");
+  let view = asked === "cemetery" || asked === "dead" ? "dead" : (LAYERS[asked] ? asked : "people");
+  if (asked === "cemetery") setUrl("layer", "dead");
 
   const peopleOf = (group, key) => (stats && stats[group] && stats[group][key] && stats[group][key].pop) || 0;
   const driveRec = (group, key) => flying && flying[group] && flying[group][key];
@@ -60,10 +64,23 @@
       if (!rec || rec.min == null) return "";
       return rec.min > 60 ? " · over an hour" : ` · ${rec.min} min walk`;
     }
+    if (view === "dead") {
+      const rec = cemRec(group, key);
+      if (!rec || rec.min == null) return "";
+      return rec.min > 30 ? " · over 30 min" : ` · ${rec.min} min walk`;
+    }
     return "";
   }
+  const cemRec = (group, key) => cemetery && cemetery[group] && cemetery[group][key];
+  function cemPhrase(group, key) {
+    const rec = cemRec(group, key);
+    if (!rec || rec.min == null) return "";
+    if (rec.min > 30) return "A typical walk to a cemetery is over 30 minutes.";
+    const unit = rec.min === 1 ? "minute" : "minutes";
+    return `A typical walk to a cemetery is about ${rec.min} ${unit}.`;
+  }
   function withLayer(group, key, text) {
-    const phrase = view === "flying-out" ? drivePhrase(group, key) : view === "beach" ? walkPhrase(group, key) : "";
+    const phrase = view === "flying-out" ? drivePhrase(group, key) : view === "beach" ? walkPhrase(group, key) : view === "dead" ? cemPhrase(group, key) : "";
     return phrase ? text + " " + phrase : text;
   }
   const byPop = (group, keyOf) => (a, b) => (peopleOf(group, keyOf(b)) - peopleOf(group, keyOf(a))) || a.name.localeCompare(b.name);
@@ -118,6 +135,8 @@
       const dash = list.some((h) => !peopleOf("hoods", h.id)) ? " A dash means no census block is centered in that area, so its people are counted with the neighborhood around it." : "";
       intro = view === "beach"
         ? `${words(peopleOf("places", p.slug))} in the 2020 Census. Neighborhoods below, largest first. The time on a row is that whole neighborhood. Click the map for the walk around a spot.`
+        : view === "dead"
+        ? `${words(peopleOf("places", p.slug))} in the 2020 Census. Neighborhoods below, largest first. The time on a row is that whole neighborhood. Click the map for the walk around a spot.`
         : withLayer("places", p.slug, `${words(peopleOf("places", p.slug))} in the 2020 Census. Neighborhoods below, largest first. A neighborhood drawn inside another is included in both.${dash}`);
       back.hidden = false; back.textContent = "‹ " + SHORT[p.county] + " County";
     } else if (county) {
@@ -133,11 +152,13 @@
       back.hidden = false; back.textContent = "‹ South Florida";
     } else {
       html = ORDER.filter((id) => byCounty[id]).map((id) => countyLi(byCounty[id])).join("");
-      title = view === "flying-out" ? "Flying out" : view === "beach" ? "A walk to the beach" : "The People of South Florida";
+      title = view === "flying-out" ? "Flying out" : view === "beach" ? "A walk to the beach" : view === "dead" ? "The Dead" : "The People of South Florida";
       intro = view === "flying-out"
         ? "Each dot is 100 people, colored by the drive to DJT in West Palm Beach, FLL in Fort Lauderdale and MIA in Miami. Red is a shorter drive to DJT, yellow to FLL, blue to MIA. South of MIA the color continues to purple, and Florida City is purple. A color between the airports means those drives are about the same."
         : view === "beach"
         ? "Each dot is 100 people, colored by the walk to a public ocean beach. Bright orange is about 5 minutes or less. The color passes through yellow and reaches lime green at one hour. A longer walk is left off the map. Click the map for the walk around that spot."
+        : view === "dead"
+        ? "Each dot is 100 people, colored by the walk to the nearest cemetery in Palm Beach, Broward and Miami-Dade. The orange shapes are the grounds. Bright orange dots are about 5 minutes or less. Yellow is about 15 minutes. Lime green is 30 minutes. A longer walk is left off the map. Click the map for the walk around that spot."
         : (stats
           ? `${words(stats.pop)} across Palm Beach, Broward and Miami-Dade. Each dot is 100 of them. Pick a county, or search.`
           : "Each dot is 100 people from the 2020 Census.");
@@ -181,8 +202,9 @@
       : "";
     const drive = view === "flying-out" && drivePhrase("places", p.slug) ? `<div class="bd">${drivePhrase("places", p.slug)}</div>` : "";
     const walk = view === "beach" && walkPhrase("places", p.slug) ? `<div class="bd">${walkPhrase("places", p.slug)}</div>` : "";
-    if (view === "beach") {
-      return `<div class="info"><h2>${esc(p.name)}</h2><div class="sub">${esc(p.type)} · ${esc(SHORT[p.county])} County</div>${walk}${moreLinks(p.slug, "", p.name)}${ask(p.name, p.slug)}</div>`;
+    const cem = view === "dead" && cemPhrase("places", p.slug) ? `<div class="bd">${cemPhrase("places", p.slug)}</div>` : "";
+    if (view === "beach" || view === "dead") {
+      return `<div class="info"><h2>${esc(p.name)}</h2><div class="sub">${esc(p.type)} · ${esc(SHORT[p.county])} County</div>${walk}${cem}${moreLinks(p.slug, "", p.name)}${ask(p.name, p.slug)}</div>`;
     }
     return `<div class="info"><h2>${esc(p.name)}</h2><div class="sub">${esc(p.type)} · ${esc(SHORT[p.county])} County · ${area(p.sq_mi)}</div><div class="bd">The 2020 Census counted ${words(n)} here. Each census block is counted with the place that holds its center.</div>${drive}${hoodList}${moreLinks(p.slug, "", p.name)}${ask(p.name, p.slug)}</div>`;
   }
@@ -193,8 +215,9 @@
       : "No census block is centered in this area, so the people on these streets are counted with the neighborhood around it.";
     const drive = view === "flying-out" && drivePhrase("hoods", h.id) ? `<div class="bd">${drivePhrase("hoods", h.id)}</div>` : "";
     const walk = view === "beach" && walkPhrase("hoods", h.id) ? `<div class="bd">${walkPhrase("hoods", h.id)}</div>` : "";
-    if (view === "beach") {
-      return `<div class="info"><h2>${esc(h.name)}</h2><div class="sub">Neighborhood · ${esc(h.town_name)}</div>${walk}${moreLinks(h.town, h.slug, h.name)}${ask(h.name, h.id)}</div>`;
+    const cem = view === "dead" && cemPhrase("hoods", h.id) ? `<div class="bd">${cemPhrase("hoods", h.id)}</div>` : "";
+    if (view === "beach" || view === "dead") {
+      return `<div class="info"><h2>${esc(h.name)}</h2><div class="sub">Neighborhood · ${esc(h.town_name)}</div>${walk}${cem}${moreLinks(h.town, h.slug, h.name)}${ask(h.name, h.id)}</div>`;
     }
     return `<div class="info"><h2>${esc(h.name)}</h2><div class="sub">Neighborhood · ${esc(h.town_name)} · ${area(h.sq_mi)}</div><div class="bd">${line}</div>${drive}${moreLinks(h.town, h.slug, h.name)}${ask(h.name, h.id)}</div>`;
   }
@@ -244,6 +267,13 @@
       : 0.5 + 0.5 * (hue - 52) / (96 - 52);
     return 5 + along * 55;
   }
+  function minutesFromCemetery(hex) {
+    if (hex === "#1b3f7a") return null;
+    const hue = rgbHue(hex);
+    if (hue <= 28.6) return 5;
+    if (hue <= 52) return 5 + 10 * (hue - 28) / (52 - 28);
+    return 15 + 15 * (hue - 52) / (96 - 52);
+  }
   function metersBetween(x1, y1, x2, y2) {
     const scale = Math.cos(((y1 + y2) / 2) * Math.PI / 180);
     return Math.hypot((x1 - x2) * scale, y1 - y2) * 111320;
@@ -261,13 +291,16 @@
     }
   }
   function minutesNear(x, y) {
-    if (!beachBins) return null;
+    return minutesNearBins(beachBins, x, y);
+  }
+  function minutesNearBins(bins, x, y) {
+    if (!bins) return null;
     const cx = Math.floor(x / BEACH_CELL), cy = Math.floor(y / BEACH_CELL);
     let best = null, bestD = Infinity;
     const pool = [];
     for (let ix = cx - 2; ix <= cx + 2; ix++) {
       for (let iy = cy - 2; iy <= cy + 2; iy++) {
-        const bin = beachBins.get(ix + "," + iy);
+        const bin = bins.get(ix + "," + iy);
         if (!bin) continue;
         for (const p of bin) {
           const d = metersBetween(x, y, p.x, p.y);
@@ -311,6 +344,12 @@
     const unit = min === 1 ? "minute" : "minutes";
     return `Around this spot, a walk to a public beach is about ${min} ${unit}.`;
   }
+  function cemSpotPhrase(min) {
+    if (min == null || min > 30) return "Around this spot, a walk to a cemetery is over 30 minutes.";
+    if (min <= 5) return "Around this spot, a walk to a cemetery is about 5 minutes or less.";
+    const unit = min === 1 ? "minute" : "minutes";
+    return `Around this spot, a walk to a cemetery is about ${Math.round(min)} ${unit}.`;
+  }
   function spotHtml(title, sub, phrase, townSlug, hoodSlug, linkName, askId) {
     const links = townSlug ? moreLinks(townSlug, hoodSlug, linkName) + ask(linkName, askId) : "";
     return `<div class="info"><h2>${esc(title)}</h2><div class="sub">${esc(sub)}</div><div class="bd">${phrase}</div>${links}</div>`;
@@ -325,6 +364,28 @@
     $("search").value = "";
     renderPanel();
     restyle();
+  }
+  function cemeteryClick(e) {
+    const x = e.lngLat.lng, y = e.lngLat.lat;
+    const hood = hoodAt(x, y);
+    const town = featureAt(e.point, "fill");
+    const p = town && bySlug[town.properties.slug];
+    const phrase = cemSpotPhrase(minutesNearBins(cemeteryBins, x, y));
+    if (hood) {
+      placeSelection(hood.county, hood.town, hood.id);
+      showCard(spotHtml(hood.name, "Neighborhood · " + hood.town_name, phrase, hood.town, hood.slug, hood.name, hood.id), [x, y]);
+      return;
+    }
+    if (p) {
+      placeSelection(p.county, p.slug, null);
+      showCard(spotHtml(p.name, p.type + " · " + SHORT[p.county] + " County", phrase, p.slug, "", p.name, p.slug), [x, y]);
+      return;
+    }
+    const c = featureAt(e.point, "county-hit");
+    if (!c) return;
+    const name = SHORT[c.properties.id] + " County";
+    placeSelection(c.properties.id, null, null);
+    showCard(spotHtml(name, "County", phrase, null), [x, y]);
   }
   function beachClick(e) {
     const x = e.lngLat.lng, y = e.lngLat.lat;
@@ -378,6 +439,10 @@
     if (view === "beach") {
       return `<span><i class="dot" style="background:${ramp.fast};box-shadow:none"></i>5 min</span><span><i class="dot" style="background:${ramp.mid};box-shadow:none"></i>30 min</span><span><i class="dot" style="background:${ramp.hour};box-shadow:none"></i>1 hour</span><span>Over an hour is not shown</span>`;
     }
+    if (view === "dead") {
+      const cem = (cemetery && cemetery.ramp) || { fast: "#fb8926", mid: "#fbe44b", limit: "#79ed2c" };
+      return `<span><i style="background:${cem.fast}"></i>Grounds</span><span><i class="dot" style="background:${cem.fast};box-shadow:none"></i>5 min</span><span><i class="dot" style="background:${cem.mid};box-shadow:none"></i>15 min</span><span><i class="dot" style="background:${cem.limit};box-shadow:none"></i>30 min</span><span>Over 30 min is not shown</span>`;
+    }
     return '<span><i class="dot"></i>100 people</span><span><i class="ln"></i>County line</span><span><i style="background:#5d93cc;opacity:.8"></i>City or town</span>';
   }
   function syncLayer() {
@@ -386,6 +451,8 @@
     if (note) note.hidden = view !== "flying-out";
     const beachNote = $("beach-note");
     if (beachNote) beachNote.hidden = view !== "beach";
+    const cemNote = $("cemetery-note");
+    if (cemNote) cemNote.hidden = view !== "dead";
     const leg = $("legend");
     if (leg) leg.innerHTML = legendHtml();
     if (!map || !map.getLayer("dots")) return;
@@ -393,6 +460,11 @@
     show("dots", view === "people");
     show("fly", view === "flying-out");
     show("beach", view === "beach");
+    show("cemetery", view === "dead");
+    show("cem-fill", view === "dead");
+    show("cem-line", view === "dead");
+    show("cem-name", view === "dead");
+    show("cem-sea", view === "dead");
     for (const id of ["airport-dot", "airport-line", "airport-name"]) show(id, view === "flying-out");
   }
   function setLayer(id) {
@@ -531,7 +603,20 @@
     return { type: "FeatureCollection", features: features };
   }
 
-  function initMap(geo, lab, cty, hgeo, hlab, dots, flyGeo, beachGeo) {
+  function indexCemetery(geo) {
+    cemeteryBins = new Map();
+    for (const f of geo.features) {
+      const x = f.geometry.coordinates[0], y = f.geometry.coordinates[1];
+      const m = minutesFromCemetery(f.properties.c);
+      if (m == null) continue;
+      const key = Math.floor(x / BEACH_CELL) + "," + Math.floor(y / BEACH_CELL);
+      const bin = cemeteryBins.get(key);
+      if (bin) bin.push({ x: x, y: y, m: m });
+      else cemeteryBins.set(key, [{ x: x, y: y, m: m }]);
+    }
+  }
+
+  function initMap(geo, lab, cty, hgeo, hlab, dots, flyGeo, beachGeo, cemGeo, grounds) {
     const xs = [], ys = [];
     const walk = (c) => typeof c[0] === "number" ? (xs.push(c[0]), ys.push(c[1])) : c.forEach(walk);
     cty.features.forEach((f) => walk(f.geometry.coordinates));
@@ -556,6 +641,8 @@
       map.addSource("dots", { type: "geojson", data: dots });
       map.addSource("fly", { type: "geojson", data: flyGeo });
       map.addSource("beach", { type: "geojson", data: beachGeo });
+      map.addSource("cemetery", { type: "geojson", data: cemGeo });
+      map.addSource("cem-grounds", { type: "geojson", data: grounds });
       const airports = airportGeo(flying.airports);
       map.addSource("airports", { type: "geojson", data: airports.marks });
       map.addSource("airport-names", { type: "geojson", data: airports.names });
@@ -573,12 +660,27 @@
       const dotOpacity = ["interpolate", ["linear"], ["zoom"], 6, 0.95, 10, 0.9, 14, 0.88];
       const showFly = view === "flying-out" ? "visible" : "none";
       const showBeach = view === "beach" ? "visible" : "none";
+      const showCem = view === "dead" ? "visible" : "none";
       map.addLayer({ id: "dots", type: "circle", source: "dots", layout: { visibility: view === "people" ? "visible" : "none" }, paint: {
         "circle-radius": dotRadius, "circle-color": "#F7F1E6", "circle-opacity": dotOpacity } });
       map.addLayer({ id: "fly", type: "circle", source: "fly", layout: { visibility: showFly }, paint: {
         "circle-radius": dotRadius, "circle-color": ["get", "c"], "circle-opacity": dotOpacity } });
       map.addLayer({ id: "beach", type: "circle", source: "beach", layout: { visibility: showBeach }, paint: {
         "circle-radius": dotRadius, "circle-color": ["get", "c"], "circle-opacity": dotOpacity } });
+      map.addLayer({ id: "cemetery", type: "circle", source: "cemetery", layout: { visibility: showCem }, paint: {
+        "circle-radius": dotRadius, "circle-color": ["get", "c"], "circle-opacity": dotOpacity } });
+      map.addLayer({ id: "cem-fill", type: "fill", source: "cem-grounds", layout: { visibility: showCem }, paint: {
+        "fill-color": "#fb8926", "fill-opacity": 0.92 } });
+      map.addLayer({ id: "cem-line", type: "line", source: "cem-grounds", layout: { visibility: showCem }, paint: {
+        "line-color": "#FCFAF6", "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.8, 13, 1.8] } });
+      map.addLayer({ id: "cem-name", type: "symbol", source: "cem-grounds", filter: ["all", ["!=", ["get", "name"], ""], ["!=", ["get", "underwater"], true]], minzoom: 12, layout: {
+        visibility: showCem, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"],
+        "text-size": 12, "text-max-width": 12, "text-padding": 2 },
+        paint: { "text-color": "#FCFAF6", "text-halo-color": "#0d2a47", "text-halo-width": 1.4 } });
+      map.addLayer({ id: "cem-sea", type: "symbol", source: "cem-grounds", filter: ["==", ["get", "underwater"], true], minzoom: 8, layout: {
+        visibility: showCem, "text-field": ["get", "name"], "text-font": ["Noto Sans Regular"],
+        "text-size": 12, "text-max-width": 12, "text-offset": [0, 1.2] },
+        paint: { "text-color": "#FCFAF6", "text-halo-color": "#0d2a47", "text-halo-width": 1.4 } });
       map.addLayer({ id: "hood-edge", type: "line", source: "hoods", filter: ["==", ["get", "town"], ""], paint: {
         "line-color": "#E9D8BE", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.6, 15, 1.4] } });
       map.addLayer({ id: "county-case", type: "line", source: "counties", paint: {
@@ -613,6 +715,7 @@
 
       map.on("click", (e) => {
         if (view === "beach") return beachClick(e);
+        if (view === "dead") return cemeteryClick(e);
         const h = featureAt(e.point, "hood-fill");
         if (h) return selectHood(h.properties.id);
         const t = featureAt(e.point, "fill");
@@ -633,6 +736,11 @@
       else if (t && bySlug[t]) selectTown(t, true);
       else if (k && byCounty[k]) enterCounty(k, true);
       syncLayer();
+      const at = (qs.get("at") || "").split(",").map(Number);
+      if (view === "dead" && at.length === 2 && at.every((n) => !isNaN(n))) {
+        const lngLat = { lng: at[0], lat: at[1] };
+        cemeteryClick({ lngLat, point: map.project([lngLat.lng, lngLat.lat]) });
+      }
     });
   }
 
@@ -665,13 +773,14 @@
   }
 
   const files = ["municipalities", "labels", "counties", "neighborhoods", "neighborhood-labels"].map((n) => ROOT + "data/south-florida/" + n + ".geojson");
-  Promise.all(files.concat([ROOT + "data/south-florida/population.json", ROOT + "data/south-florida/population-dots.geojson", ROOT + "data/south-florida/flying.json", ROOT + "data/south-florida/beach.json?v=202612210200"]).map((u) => fetch(u).then((r) => {
+  Promise.all(files.concat([ROOT + "data/south-florida/population.json", ROOT + "data/south-florida/population-dots.geojson", ROOT + "data/south-florida/flying.json", ROOT + "data/south-florida/beach.json?v=202612210200", ROOT + "data/south-florida/cemetery-walk.json?v=202612212700", ROOT + "data/south-florida/cemetery-walk-grounds.geojson?v=202612212700"]).map((u) => fetch(u).then((r) => {
     if (!r.ok) throw new Error(u);
     return r.json();
-  }))).then(([geo, lab, cty, hgeo, hlab, pop, dots, fly, beachData]) => {
+  }))).then(([geo, lab, cty, hgeo, hlab, pop, dots, fly, beachData, cemData, grounds]) => {
     stats = pop;
     flying = fly;
     beach = beachData;
+    cemetery = cemData;
     places = geo.features.map((f) => f.properties);
     places.forEach((p) => { bySlug[p.slug] = p; });
     lab.features.forEach((f) => { labels[f.properties.slug] = f.geometry.coordinates; });
@@ -686,12 +795,15 @@
       <p>City and county lines: ${counties.map((c) => esc(c.source) + esc(when(c.edited))).join("; ")}. Neighborhood lines are each city's published map. A dot is not an address, and the map says nothing about who those people are.</p>
       <p id="fly-note" ${view === "flying-out" ? "" : "hidden"}>Drive times are a free-flow estimate to each airport's arrivals road, not live traffic. The color shows which drive is shorter. South of MIA it turns purple, and Florida City is the purple end. A dot is not a driveway.</p>
       <p id="beach-note" ${view === "beach" ? "" : "hidden"}>Walk times are a free-flow estimate on public streets and paths to the nearest public ocean beach, about 5 km/h, not live conditions. The walk uses the bridges. Bay and lake beaches are not included. A walk over an hour is left off the map. A dot is not a driveway.</p>
+      <p id="cemetery-note" ${view === "dead" ? "" : "hidden"}>Walk times are a free-flow estimate on public streets and paths to the nearest cemetery in Palm Beach, Broward and Miami-Dade, about 5 km/h, not live conditions. The orange shapes are the grounds. Neptune Memorial Reef, off Key Biscayne, is drawn as a 16-acre circle at the operator's published GPS point. It is underwater, and the walk does not use it. A walk over 30 minutes is left off the map. A dot is not a driveway.</p>
       <p>${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.</p>`;
     renderPanel();
     syncLayer();
     wire();
     const beachGeo = buildColors(dots, beachData.rgb, "A walk to the beach", (beachData.ramp && beachData.ramp.over) || "#1b3f7a");
+    const cemGeo = buildColors(dots, cemData.rgb, "A walk to a cemetery", (cemData.ramp && cemData.ramp.over) || "#1b3f7a");
     indexBeach(beachGeo);
-    initMap(geo, lab, cty, hgeo, hlab, dots, buildColors(dots, fly.rgb, "Flying out"), beachGeo);
+    indexCemetery(cemGeo);
+    initMap(geo, lab, cty, hgeo, hlab, dots, buildColors(dots, fly.rgb, "Flying out"), beachGeo, cemGeo, grounds);
   }).catch((err) => { $("towns").innerHTML = `<li class="sep">Could not load the map data.</li>`; console.error(err); });
 })();
