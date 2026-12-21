@@ -1,7 +1,7 @@
 // The Ocean: The Current (maps.sven.homes/south-florida/ocean/current/).
 // Data: data/ocean/current.json (HYCOM surface currents, refreshed daily by sven-homes/bin/ocean-current-daily.sh)
 // and data/ocean/land.geojson (OpenStreetMap shoreline, sven-homes/bin/build-ocean-coast.py).
-// Color = speed, moving streaks = direction. ?town=<slug> opens at that town's stretch of coast.
+// Color = speed, moving streaks = direction. ?town=<slug> opens at that town's stretch of coast. ?landmarks=1 starts with the wrecks and reefs on.
 (function () {
   const S = window.SVEN, $ = (id) => document.getElementById(id), ROOT = "../../../";
   const src = { utm_medium: "map", utm_campaign: "ocean-current" };
@@ -179,6 +179,9 @@
       html = `<div class="info"><h2>${kn < 0.2 ? "Almost still" : kn.toFixed(1) + " knots " + toward(r)}</h2><div class="sub">${title ? esc(title) + " · " : ""}${esc(when(frame))}</div>
         <div class="bd">${mi(dist)[0].toUpperCase() + mi(dist).slice(1)} from the Florida shore. ${kn < 0.2 ? "The water is barely moving here." : `That's ${(m * MPH).toFixed(1)} mph: in one hour, the current alone would carry a drifting boat about ${(m * MPH).toFixed(1)} miles ${toward(r)}.`}</div>${ask}</div>`;
     }
+    show(pt, html);
+  }
+  function show(pt, html) {
     if (popup) popup.remove();
     if (phone()) {
       setView("map"); const sh = $("sheet");
@@ -195,6 +198,13 @@
     const h = $("map").clientHeight;
     map.fitBounds([[beach(lat) - 0.12, lat - 0.3], [b.lon + 0.2, lat + 0.3]], { padding: phone() ? { top: 90, left: 10, right: 10, bottom: Math.round(h * 0.42) } : { top: Math.min(260, h * 0.4), left: 20, right: 60, bottom: 60 }, duration: 700 });
     card([b.lon, lat], "Off " + n);
+  }
+
+  // ---------- wrecks and reefs ----------
+  let lmReady = null;
+  function landmarks(on) {
+    if (on && !lmReady) lmReady = S.landmarks.load().then((fc) => S.landmarks.add(map, fc, { labelZoom: 9.3 })).catch((e) => { lmReady = null; $("lm").checked = false; console.error(e); });
+    if (lmReady) lmReady.then(() => { if (map.getLayer(S.landmarks.LAYER)) map.setLayoutProperty(S.landmarks.LAYER, "visibility", $("lm").checked ? "visible" : "none"); });
   }
 
   // ---------- controls ----------
@@ -248,12 +258,17 @@
       // The credits start folded behind the (i), so they don't cover the legend.
       const at = document.querySelector(".maplibregl-ctrl-attrib"); if (at) { at.classList.remove("maplibregl-compact-show"); at.removeAttribute("open"); }
       start();
+      $("lm").addEventListener("change", (e) => { if (popup) popup.remove(); landmarks(e.target.checked); });
+      if (/[?&]landmarks=1/.test(location.search)) $("lm").checked = true;
+      if ($("lm").checked) landmarks(true);
     });
     map.on("movestart", stop);
     map.on("moveend", () => { clearTimeout(timer); timer = setTimeout(start, 60); });
     map.on("resize", () => { clearTimeout(timer); timer = setTimeout(start, 60); });
-    map.on("click", (e) => { const p = [e.lngLat.lng, e.lngLat.lat]; if (p[0] > D.lon0 && p[0] < LON1 && p[1] > D.lat0 && p[1] < LAT1 && !isLand(p[0], merc(p[1]))) card(p); });
-    map.on("mousemove", (e) => { map.getCanvas().style.cursor = isLand(e.lngLat.lng, merc(e.lngLat.lat)) ? "" : "crosshair"; });
+    map.on("click", (e) => {
+      const h = S.landmarks.hit(map, e.point); if (h) return show(h.geometry.coordinates, S.landmarks.card(h.properties, src, true));
+      const p = [e.lngLat.lng, e.lngLat.lat]; if (p[0] > D.lon0 && p[0] < LON1 && p[1] > D.lat0 && p[1] < LAT1 && !isLand(p[0], merc(p[1]))) card(p); });
+    map.on("mousemove", (e) => { if (S.landmarks.hit(map, e.point)) { map.getCanvas().style.cursor = "pointer"; return; } map.getCanvas().style.cursor = isLand(e.lngLat.lng, merc(e.lngLat.lat)) ? "" : "crosshair"; });
   }
   function fitTown(slug) {
     fetch(ROOT + "data/south-florida/municipalities.geojson").then((r) => r.json()).then((fc) => {

@@ -114,6 +114,8 @@
   .timebar label{font-weight:600;font-variant-numeric:tabular-nums}
   .timebar input{flex:1;min-width:0;accent-color:#E5A663;height:24px;margin:0}
   .timebar button{flex:none;border:1px solid rgba(233,216,190,.4);background:none;color:var(--sand);border-radius:6px;width:32px;height:28px;cursor:pointer;font-size:.75rem;line-height:1}
+  .timebar .lm-t{display:inline-flex;align-items:center;gap:.4rem;font-weight:500;cursor:pointer;margin-top:.15rem}
+  .timebar .lm-t input{flex:none;width:16px;height:16px}
   .stale{margin:.3rem 0 0;color:#F2C48D}
   .legend .bar{width:170px;height:9px;border-radius:5px;background:linear-gradient(90deg,#0a1f36 0,#12406b 16.7%,#1f6fa0 33.3%,#35a5a5 50%,#8ccda0 66.7%,#f4d689 100%);outline:1px solid rgba(233,216,190,.35)}
   .legend .sc{display:flex;justify-content:space-between;width:170px;font-variant-numeric:tabular-nums}
@@ -154,6 +156,7 @@
         <p>The stretch of the Gulf Stream between Florida and the Bahamas is called the Florida Current. Warm water from the Gulf of Mexico and the Caribbean squeezes through this gap on its way north, past Miami, Fort Lauderdale and Palm Beach.</p>
         <p>It's why boats crossing to Bimini aim south of where they want to land, and why drifting boats end up north of where they started.</p>
         <p>A knot is about 1.15 miles per hour.</p>
+        <p>For what's under the water, see <a href="../wrecks-and-reefs/">Wrecks and Reefs</a>, or turn on the switch at the top of the map.</p>
       </div>
       <h2 class="sec-h">What it can't show</h2>
       <div class="prose">
@@ -169,7 +172,7 @@
   <div id="map">
     <div class="timebar"><label for="time" id="t-label">Loading…</label>
       <div class="row"><input id="time" type="range" min="0" max="20" value="0" step="1"><button type="button" id="pause" aria-label="Pause the moving streaks">❚❚</button></div>
-      <p class="stale" id="stale" hidden></p></div>
+      <label class="lm-t"><input type="checkbox" id="lm"> Show wrecks and reefs</label><p class="stale" id="stale" hidden></p></div>
     <div id="sheet" hidden></div>
     <div class="legend" id="legend"><div><div class="bar"></div><div class="sc"><span>0</span><span>1</span><span>2</span><span>3+ knots</span></div></div></div>
   </div>
@@ -178,6 +181,7 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="../../../assets/js/config.js?v=202612211730"></script>
 <script src="../../../assets/js/map-theme.js?v=202612211730"></script>
-<script src="../../../assets/js/ocean-current.js?v=1"></script>
+<script src="../../../assets/js/ocean-landmarks.js?v=1"></script>
+<script src="../../../assets/js/ocean-current.js?v=2"></script>
 </body>
 </html>
