@@ -2,186 +2,23 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gulf Stream Current Map, South Florida | Sven Homes</title>
-<meta name="description" content="Live map of the Gulf Stream off Palm Beach, Fort Lauderdale and Miami: how fast the ocean current runs, which way, and a 5-day forecast. Updated daily.">
-<link rel="canonical" href="https://maps.sven.homes/south-florida/ocean/current/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
-<meta property="og:title" content="The Current · The Ocean">
-<meta property="og:description" content="Watch the Gulf Stream move past South Florida, from Miami to Palm Beach. Speed, direction and a 5-day forecast, updated daily.">
-<meta property="og:url" content="https://maps.sven.homes/south-florida/ocean/current/">
-<meta property="og:image" content="https://maps.sven.homes/assets/img/og-ocean-current.png?v=1">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Map of the Gulf Stream flowing north between South Florida and the Bahamas">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Current · The Ocean · Sven Homes · Miranda Executive Realty</title>
+<!-- Now a layer of The Ocean. Old links (with ?town=, ?site=, ?landmarks=1 and utm tags) land there with this layer on. -->
+<link rel="canonical" href="https://maps.sven.homes/south-florida/ocean/">
+<meta property="og:title" content="The Ocean, off South Florida">
+<meta property="og:url" content="https://maps.sven.homes/south-florida/ocean/">
+<meta property="og:image" content="https://maps.sven.homes/assets/img/og-ocean.png?v=1">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://maps.sven.homes/south-florida/ocean/current/","url":"https://maps.sven.homes/south-florida/ocean/current/","name":"Gulf Stream Current Map, South Florida | Sven Homes","description":"Live map of the Gulf Stream off Palm Beach, Fort Lauderdale and Miami: how fast the ocean current runs, which way, and a 5-day forecast. Updated daily.","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"Sven Homes Maps","url":"https://maps.sven.homes/"},"author":{"@id":"https://maps.sven.homes/#sven"},"about":[{"@type":"BodyOfWater","name":"Gulf Stream"},{"@type":"BodyOfWater","name":"Straits of Florida"}]},{"@type":"Person","@id":"https://maps.sven.homes/#sven","name":"Sven Koppány","jobTitle":"Realtor","telephone":"+1-954-243-2410","url":"https://sven.mymxrealty.com/","worksFor":{"@type":"RealEstateAgent","name":"Miranda Executive Realty","telephone":"+1-954-243-2410","address":{"@type":"PostalAddress","streetAddress":"2598 E Sunrise Blvd","addressLocality":"Fort Lauderdale","addressRegion":"FL","postalCode":"33304","addressCountry":"US"}}}]}</script>
-<link rel="icon" href="../../../assets/img/dog_cobalt.svg" type="image/svg+xml">
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../../assets/css/site.css?v=202612211730">
-<style>
-  body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
-  .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
-  .panel{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--ivory)}
-  .panel-head{padding:1rem 1rem .6rem;border-bottom:1px solid var(--line)}
-  .panel-head h1{margin:0;font-size:1.35rem;line-height:1.2;color:var(--atlantic)}
-  .panel-head p{margin:.3rem 0 .7rem;color:var(--muted);font-size:.92rem;line-height:1.4}
-  .search{width:100%;padding:.55rem .7rem;border:1px solid var(--line);border-radius:999px;background:#fff}
-  .scroll{flex:1;overflow:auto;min-height:0}
-  .towns{list-style:none;margin:0;padding:.4rem .5rem}
-  .towns li{display:flex;align-items:center;gap:.65rem;padding:.5rem .55rem;border-radius:var(--radius);cursor:pointer;border:1px solid transparent}
-  .towns li:hover,.towns li.active{background:#fff;border-color:var(--line)}
-  .towns .sw{flex:none;width:14px;height:14px;border-radius:4px;border:1px solid rgba(13,42,71,.35);background:#5d93cc}
-  .towns .nm{font-weight:600;color:var(--atlantic);line-height:1.2}
-  .towns .mt{font-size:.8rem;color:var(--muted)}
-  .towns .pop{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;color:var(--atlantic);white-space:nowrap}
-  .towns .sep{cursor:default;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.8rem .55rem .3rem;border:0;background:none!important}
-  .panel-foot{padding:.75rem 1rem 1.25rem;border-top:1px solid var(--line)}
-  #map{min-height:0;position:relative;background:#10304f}
-  .maplibregl-ctrl-attrib{background:rgba(13,42,71,.75)!important;color:var(--sand)}.maplibregl-ctrl-attrib a{color:var(--sand)!important}
-  .maplibregl-popup-content{padding:0;border-radius:var(--radius);overflow:hidden auto;width:280px;max-height:calc(100vh - 260px)}
-  .maplibregl-popup{z-index:6}
-  .maplibregl-popup-close-button{font-size:20px;padding:2px 8px;color:var(--muted)}
-  .info,.legend,.maplibregl-popup-content{font-family:"Outfit",system-ui,-apple-system,sans-serif}
-  .info{padding:.85rem 1rem 1rem;color:var(--ink)}
-  .info h2{margin:0;font-size:1.3rem;line-height:1.15;color:var(--atlantic)}
-  .info .sub{color:var(--muted);font-size:.9rem;margin:.15rem 0 .5rem}
-  .info .bd{font-size:.9rem;line-height:1.45}
-  .info .ask{display:block;text-align:center;margin-top:.75rem;border:1.5px solid var(--atlantic);color:var(--atlantic);text-decoration:none;padding:.45rem;border-radius:8px;font-weight:600}
-  .info .hl{margin-top:.45rem;max-height:9.5em;overflow:auto;font-size:.85rem}
-  .info .hl a{color:var(--cobalt);text-decoration:none}
-  .info .hl a:hover{text-decoration:underline}
-  .info .more{margin-top:.7rem;padding-top:.6rem;border-top:1px solid rgba(23,65,106,.12)}
-  .info .mh{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:.2rem}
-  .info .oh{display:block;margin-top:.3rem;font-weight:600;color:var(--cobalt);text-decoration:none;font-size:.9rem}
-  .info .oh:hover{text-decoration:underline}
-  .layers{position:absolute;top:10px;left:10px;z-index:2;display:flex;flex-wrap:wrap;max-width:min(440px,calc(100% - 64px));border:1px solid rgba(233,216,190,.35);border-radius:8px;overflow:hidden;background:rgba(13,42,71,.88)}
-  .layers button{border:0;background:transparent;color:#E9D8BE;font-family:inherit;font-size:.78rem;font-weight:600;padding:.45rem .62rem;cursor:pointer}
-  .layers button+button{border-left:1px solid rgba(233,216,190,.28)}
-  .layers button[aria-pressed=true]{background:#FCFAF6;color:#17416A}
-  .legend{position:absolute;left:10px;bottom:28px;z-index:2;background:rgba(13,42,71,.88);color:var(--ivory);border:1px solid rgba(233,216,190,.25);border-radius:8px;padding:.4rem .6rem;font-size:.78rem;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;max-width:min(520px,calc(100% - 20px))}
-  .legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:.3rem;vertical-align:-1px}
-  .legend i.dot{width:8px;height:8px;border-radius:50%;background:#FCFAF6;box-shadow:0 0 0 3px rgba(252,250,246,.28)}
-  .legend i.ln{width:16px;height:0;border-top:3px solid #E9D8BE;border-radius:0;vertical-align:3px}
-  .back{display:inline-block;margin:0 0 .25rem;font-size:.85rem;font-weight:600;color:var(--cobalt);text-decoration:none}
-  .back[hidden]{display:none}
-  .towns li.county{padding:.75rem .6rem;border-color:var(--line);background:#fff;margin-bottom:.45rem}
-  .towns li.county:hover{border-color:var(--atlantic)}
-  .towns li.county .nm{font-size:1.05rem}
-  #sheet{display:none}
-  .mbar{display:none}
-  @media (max-width:820px){
-    body{height:100vh;height:100svh}
-    .site-header{flex:none}
-    .mbar{display:flex;flex:none;align-items:center;gap:.5rem;padding:.45rem .6rem;background:var(--ivory);border-bottom:1px solid var(--line)}
-    .mbar .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;width:9.5rem}
-    .mbar .seg button{flex:1;border:0;background:none;padding:.4rem .3rem;cursor:pointer}
-    .mbar .seg button+button{border-left:1px solid var(--line)}
-    .mbar .seg button[aria-pressed=true]{background:var(--atlantic);color:var(--ivory)}
-    .mcount{margin-left:auto;font-size:.8rem;color:var(--muted)}
-    .app{display:block;position:relative;flex:1;min-height:0}
-    #map{position:absolute;inset:0}
-    .panel{position:absolute;inset:0;z-index:3;display:none;border-right:0}
-    body.view-list .panel{display:flex}
-    .panel-head{padding:.7rem .75rem .6rem}
-    .panel-head h1{font-size:1.15rem}
-    .search{font-size:16px}
-    .legend{bottom:44px;left:8px;font-size:.72rem;gap:.5rem}
-    #sheet{display:block;position:absolute;left:0;right:0;bottom:0;z-index:5;max-height:70%;overflow-y:auto;background:#fff;
-      border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding-bottom:env(safe-area-inset-bottom)}
-    #sheet[hidden]{display:none}
-    #sheet .info{padding:1rem 1.1rem 1.1rem}
-    .sheet-x{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(13,42,71,.08);color:var(--atlantic);font-size:1.4rem;line-height:1;cursor:pointer}
-    body.pop-open .legend{display:none}
-  }
-</style>
-<style>
-  .panel-head .kicker{font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:#8a5a1f;margin:0 0 .15rem}
-  .maplibregl-ctrl-attrib-inner{color:var(--sand)}
-  .sec-h{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.9rem 1rem .3rem;margin:0;font-weight:600}
-  .cards{list-style:none;margin:0;padding:0 .5rem}
-  .cards li{padding:.5rem .55rem;border-radius:var(--radius);cursor:pointer;border:1px solid transparent}
-  .cards li:hover,.cards li:focus-visible{background:#fff;border-color:var(--line)}
-  .cards .nm{font-weight:600;color:var(--atlantic);line-height:1.25;display:flex;justify-content:space-between;gap:.5rem}
-  .cards .kn{font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cards .tx{font-size:.84rem;color:var(--ink);line-height:1.4;margin-top:.1rem}
-  .prose{padding:0 1rem .4rem;font-size:.9rem;line-height:1.5;color:var(--ink)}
-  .prose p{margin:.2rem 0 .6rem}
-  #streaks{position:absolute;inset:0;pointer-events:none;transition:opacity .15s}
-  .timebar{position:absolute;top:10px;left:10px;z-index:3;width:min(400px,calc(100% - 64px));background:rgba(13,42,71,.9);color:var(--ivory);border:1px solid rgba(233,216,190,.35);border-radius:8px;padding:.45rem .7rem .5rem;font-size:.85rem;font-family:"Outfit",system-ui,sans-serif}
-  .timebar .row{display:flex;align-items:center;gap:.6rem}
-  .timebar label{font-weight:600;font-variant-numeric:tabular-nums}
-  .timebar input{flex:1;min-width:0;accent-color:#E5A663;height:24px;margin:0}
-  .timebar button{flex:none;border:1px solid rgba(233,216,190,.4);background:none;color:var(--sand);border-radius:6px;width:32px;height:28px;cursor:pointer;font-size:.75rem;line-height:1}
-  .timebar .lm-t{display:inline-flex;align-items:center;gap:.4rem;font-weight:500;cursor:pointer;margin-top:.15rem}
-  .timebar .lm-t input{flex:none;width:16px;height:16px}
-  .stale{margin:.3rem 0 0;color:#F2C48D}
-  .legend .bar{width:170px;height:9px;border-radius:5px;background:linear-gradient(90deg,#0a1f36 0,#12406b 16.7%,#1f6fa0 33.3%,#35a5a5 50%,#8ccda0 66.7%,#f4d689 100%);outline:1px solid rgba(233,216,190,.35)}
-  .legend .sc{display:flex;justify-content:space-between;width:170px;font-variant-numeric:tabular-nums}
-</style>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (!q.get("layers")) q.set("layers", "current" + (q.get("landmarks") === "1" ? ",landmarks" : ""));
+    q.delete("landmarks");
+    location.replace("../?" + q.toString().replace(/%2C/g, ","));
+  })();
+</script>
+<meta http-equiv="refresh" content="1; url=../?layers=current">
 </head>
-<body>
-<header class="site-header">
-  <a class="brand" data-bt="/index.php" href="https://sven.mymxrealty.com/index.php" title="Miranda Executive Realty · Sven Homes">
-    <img class="mx" src="../../../assets/img/mx-logo.png" alt="Miranda Executive Realty">
-    <img class="sh" src="../../../assets/img/sven-homes-logo.png" alt="Sven Homes">
-  </a>
-  <nav>
-    <a class="hide-md" data-bt="/index.php?showagency=1&amp;rtype=map" href="https://sven.mymxrealty.com/index.php?showagency=1&amp;rtype=map">Search Homes</a>
-    <a class="hide-md" data-bt="/seller/valuation/" href="https://sven.mymxrealty.com/seller/valuation/">Sell</a>
-    <a class="hide-md" data-bt="/pages/about" href="https://sven.mymxrealty.com/pages/about">About</a>
-    <a class="hide-md" data-bt="/blog.php" href="https://sven.mymxrealty.com/blog.php">Blog</a>
-    <a class="cta" data-bt="/contact.php" href="https://sven.mymxrealty.com/contact.php">Contact</a>
-  </nav>
-</header>
-
-<div class="mbar">
-  <div class="seg" id="m-view"><button type="button" data-v="map" aria-pressed="true">Map</button><button type="button" data-v="list" aria-pressed="false">List</button></div>
-  <span class="mcount" id="m-count">The Ocean</span>
-</div>
-
-<div class="app">
-  <aside class="panel">
-    <div class="panel-head">
-      <p class="kicker">The Ocean</p>
-      <h1 id="title">The Current</h1>
-      <p id="intro">The Gulf Stream runs north just off our beaches. Brighter water is moving faster, and the streaks show which way. Tap the ocean for a reading.</p>
-    </div>
-    <div class="scroll" id="scroll">
-      <h2 class="sec-h" id="pl-h">Strongest current</h2>
-      <ul class="cards" id="places"><li><div class="tx">Loading…</div></li></ul>
-      <h2 class="sec-h">What you're looking at</h2>
-      <div class="prose">
-        <p>The stretch of the Gulf Stream between Florida and the Bahamas is called the Florida Current. Warm water from the Gulf of Mexico and the Caribbean squeezes through this gap on its way north, past Miami, Fort Lauderdale and Palm Beach.</p>
-        <p>It's why boats crossing to Bimini aim south of where they want to land, and why drifting boats end up north of where they started.</p>
-        <p>A knot is about 1.15 miles per hour.</p>
-        <p>For what's under the water, see <a href="../wrecks-and-reefs/">Wrecks and Reefs</a>, or turn on the switch at the top of the map.</p>
-      </div>
-      <h2 class="sec-h">What it can't show</h2>
-      <div class="prose">
-        <p>This comes from an ocean model with squares about five miles wide. It shows the big current well. It doesn't show rip currents, waves, or the tides running through inlets, bays and canals.</p>
-        <p>For swimming, check the <a href="https://www.weather.gov/beach/mfl" rel="noopener">National Weather Service beach forecast</a>.</p>
-      </div>
-      <div class="panel-foot disclaimer" id="disclaimer">
-        <p><b>Not for navigation.</b> Currents are a forecast from HYCOM (ESPC-D-V02), the US Navy's global ocean model, provided by the <a href="https://www.hycom.org/" rel="noopener">HYCOM consortium</a>. <span id="upd"></span> Shoreline © OpenStreetMap contributors (ODbL).</p>
-        <p id="disc-sven">Sven Koppány, Realtor® · Miranda Executive Realty</p>
-      </div>
-    </div>
-  </aside>
-  <div id="map">
-    <div class="timebar"><label for="time" id="t-label">Loading…</label>
-      <div class="row"><input id="time" type="range" min="0" max="20" value="0" step="1"><button type="button" id="pause" aria-label="Pause the moving streaks">❚❚</button></div>
-      <label class="lm-t"><input type="checkbox" id="lm"> Show wrecks and reefs</label><p class="stale" id="stale" hidden></p></div>
-    <div id="sheet" hidden></div>
-    <div class="legend" id="legend"><div><div class="bar"></div><div class="sc"><span>0</span><span>1</span><span>2</span><span>3+ knots</span></div></div></div>
-  </div>
-</div>
-
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="../../../assets/js/config.js?v=202612211730"></script>
-<script src="../../../assets/js/map-theme.js?v=202612211730"></script>
-<script src="../../../assets/js/ocean-landmarks.js?v=1"></script>
-<script src="../../../assets/js/ocean-current.js?v=2"></script>
-</body>
+<body><p><a href="../?layers=current">The Ocean: The Current</a></p></body>
 </html>

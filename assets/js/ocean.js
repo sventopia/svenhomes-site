@@ -1,20 +1,27 @@
-// The Ocean: The Current (maps.sven.homes/south-florida/ocean/current/).
-// Data: data/ocean/current.json (HYCOM surface currents, refreshed daily by sven-homes/bin/ocean-current-daily.sh)
-// and data/ocean/land.geojson (OpenStreetMap shoreline, sven-homes/bin/build-ocean-coast.py).
-// Color = speed, moving streaks = direction. ?town=<slug> opens at that town's stretch of coast. ?landmarks=1 starts with the wrecks and reefs on.
+// The Ocean (maps.sven.homes/south-florida/ocean/): one map with layers that switch on and off.
+//   current    data/ocean/current.json (HYCOM, refreshed daily by sven-homes/bin/ocean-current-daily.sh). Color = speed, streaks = direction.
+//   seafloor   data/ocean/seafloor* (NOAA, sven-homes/bin/build-ocean-seafloor.py). Loaded the first time it's switched on.
+//   landmarks  ocean-landmarks.js and data/ocean/landmarks.geojson. The list is written into the page by build-ocean-landmarks.py.
+// The shoreline is data/ocean/land.geojson (OpenStreetMap, sven-homes/bin/build-ocean-coast.py).
+// ?layers=current,seafloor,landmarks picks the layers, ?town=<slug> opens at that town's coast, ?site=<id> opens one landmark.
+// To add a layer: a name in LAYERS, a <section data-sec> and a button in the page, and its map layers in apply().
 (function () {
-  const S = window.SVEN, $ = (id) => document.getElementById(id), ROOT = "../../../";
-  const src = { utm_medium: "map", utm_campaign: "ocean-current" };
+  const S = window.SVEN, K = S.landmarks, $ = (id) => document.getElementById(id), ROOT = "../../";
+  const src = { utm_medium: "map", utm_campaign: "ocean" };
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const phone = () => matchMedia("(max-width:820px)").matches;
-  const shot = /[?&]shot=1/.test(location.search);
+  const params = new URLSearchParams(location.search), shot = params.get("shot") === "1";
+  const LAYERS = ["current", "seafloor", "landmarks"];
+  const on = new Set((params.get("layers") || "").split(",").filter((l) => LAYERS.includes(l)));
+  if (!on.size && params.get("layers") !== "none") { on.add("current"); on.add("landmarks"); }
+  if (params.get("site")) on.add("landmarks");
   const still = shot || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const KN = 1.94384, MPH = 2.23694, MI = 69.05;
   const COAST = [[-80.45, 25.45], [-79.0, 27.05]];
   const PLACES = [["Jupiter", 26.94], ["Palm Beach", 26.705], ["Boca Raton", 26.35], ["Fort Lauderdale", 26.12], ["Miami Beach", 25.8], ["Key Biscayne", 25.69]];
   // Speed in knots -> color, dark to light, so faster always reads brighter.
   const RAMP = [[0, 10, 31, 54], [0.5, 18, 64, 107], [1, 31, 111, 160], [1.5, 53, 165, 165], [2, 140, 205, 160], [3, 244, 214, 137]];
-  let map, D, U, V, F, land, frame = 0, nowFrame = 0, popup = null, paused = false;
+  let ready = false, map, D, U, V, F, land, frame = 0, nowFrame = 0, popup = null, paused = false;
   let mask, MW, MH;
 
   // ---------- the field ----------
@@ -130,6 +137,7 @@
   }
   function start() {
     cancelAnimationFrame(raf); if (!map || !F) return;
+    if (!on.has("current")) { cv.style.opacity = 0; return; }
     resetView(); cv.style.opacity = 1;
     if (still || paused) return stillStreaks();
     lastT = performance.now(); raf = requestAnimationFrame(loop);
@@ -169,17 +177,24 @@
     $("places").innerHTML = PLACES.map(([n, lat], i) => { const b = strongest(lat); return b ? `<li data-i="${i}" tabindex="0" role="button"><div class="nm">Off ${esc(n)}<span class="kn">${(b.m * KN).toFixed(1)} knots</span></div><div class="tx">${b.from != null ? `Reaches 1 knot ${mi(b.from)} out, and is strongest ${mi(b.mi)} out` : `Strongest ${mi(b.mi)} out`}, flowing ${toward(b.r)}.</div></li>` : ""; }).join("");
     $("pl-h").textContent = `Strongest current · ${when(frame)}`;
   }
+  const cap = (s) => s[0].toUpperCase() + s.slice(1);
+  // One card for a spot in the water, with a line from each layer that's on.
   function card(pt, title) {
-    const r = at(pt[0], pt[1], F.u, F.v), dist = offshore(pt);
-    const ask = `<a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: "card" }, src)))}">Ask Sven about living by the water</a>`;
-    let html;
-    if (!r) html = `<div class="info"><h2>No reading here</h2><div class="bd">The ocean model's squares are about five miles wide, so it can't see bays, inlets or water right at the beach.</div></div>`;
-    else {
+    const cur = on.has("current"), sea = on.has("seafloor"), ft = sea ? depthAt(pt) : null, r = cur ? at(pt[0], pt[1], F.u, F.v) : null;
+    if (!cur && !sea) return;
+    let head = "", out = "", sub = [title && esc(title)];
+    if (r) {
       const m = Math.hypot(r[0], r[1]), kn = m * KN;
-      html = `<div class="info"><h2>${kn < 0.2 ? "Almost still" : kn.toFixed(1) + " knots " + toward(r)}</h2><div class="sub">${title ? esc(title) + " · " : ""}${esc(when(frame))}</div>
-        <div class="bd">${mi(dist)[0].toUpperCase() + mi(dist).slice(1)} from the Florida shore. ${kn < 0.2 ? "The water is barely moving here." : `That's ${(m * MPH).toFixed(1)} mph: in one hour, the current alone would carry a drifting boat about ${(m * MPH).toFixed(1)} miles ${toward(r)}.`}</div>${ask}</div>`;
-    }
-    show(pt, html);
+      head = kn < 0.2 ? "Almost still" : kn.toFixed(1) + " knots " + toward(r); sub.push(esc(when(frame)));
+      out += `<p>${kn < 0.2 ? "The water is barely moving here." : `The current runs at ${(m * MPH).toFixed(1)} mph: in one hour, it alone would carry a drifting boat about ${(m * MPH).toFixed(1)} miles ${toward(r)}.`}</p>`;
+    } else if (cur) out += "<p>No current reading here. The ocean model's squares are about five miles wide, so it can't see bays, inlets or water right at the beach.</p>";
+    if (ft) {
+      const d = say(ft); head = cap(d) + " deep" + (head ? "<br>" + head : "");
+      out = `<p>The bottom is about ${d} down${compare(ft)}.</p>` + out;
+    } else if (sea && !head) head = "No depth here";
+    if (!head) head = "No reading here";
+    show(pt, `<div class="info"><h2>${head}</h2><div class="sub">${sub.filter(Boolean).join(" · ")}</div><div class="bd"><p>${cap(mi(offshore(pt)))} from the Florida shore.</p>${out}</div>
+      <a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: "card" }, src)))}">Ask Sven about living by the water</a></div>`);
   }
   function show(pt, html) {
     if (popup) popup.remove();
@@ -200,11 +215,99 @@
     card([b.lon, lat], "Off " + n);
   }
 
+  // ---------- seafloor ----------
+  let Z = null, seaReady = null;
+  const RY = 6378137;
+  // The tap grids hold one byte a cell: 0 land, 1-100 feet exactly, then even steps up to 8,000 feet.
+  function depthAt([lon, lat]) {
+    if (!Z) return null;
+    for (const k of ["coast", "wide"]) {
+      const q = Z[k], i = Math.floor((lon * Math.PI / 180 * RY - q.x0) / q.cell), j = Math.floor((q.y1 - merc(lat) * RY) / q.cell);
+      if (i < 0 || j < 0 || i >= q.w || j >= q.h) continue;
+      const c = q.b[j * q.w + i]; return c ? (c <= 100 ? c : 100 * Math.pow(80, (c - 100) / 155)) : null;
+    }
+    return null;
+  }
+  const say = (ft) => { const s = ft < 100 ? 1 : ft < 1000 ? 10 : 50, v = Math.round(ft / s) * s; return `${v.toLocaleString("en-US")} ${v === 1 ? "foot" : "feet"}`; };
+  // The Statue of Liberty is 305 feet from the ground to the torch.
+  const NUM = ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+  const compare = (ft) => { const n = Math.floor(ft / 305); return NUM[n] ? `, deep enough to stack ${NUM[n]} Statues of Liberty` : ""; };
+  function loadSea() {
+    if (seaReady) return seaReady;
+    const V1 = "?v=1", get = (f) => fetch(ROOT + "data/ocean/" + f + V1).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    return (seaReady = Promise.all([get("seafloor.json"), get("seafloor-lines.geojson")]).then(([m, lines]) => {
+      for (const k of ["wide", "coast"]) {
+        const [x0, y0, x1, y1] = m[k].box; m[k].b = Uint8Array.from(atob(m[k].d), (c) => c.charCodeAt(0));
+        map.addSource("sea-" + k, { type: "image", url: ROOT + "data/ocean/seafloor-" + k + ".webp" + V1, coordinates: [[x0, y1], [x1, y1], [x1, y0], [x0, y0]] });
+        map.addLayer({ id: "sea-" + k, type: "raster", source: "sea-" + k, paint: { "raster-fade-duration": 0 } }, "land");
+      }
+      Z = m;
+      map.addSource("sea-lines", { type: "geojson", data: lines });
+      map.addLayer({ id: "sea-lines", type: "line", source: "sea-lines", paint: { "line-color": ["case", ["<=", ["get", "ft"], 100], "#0d2a47", "#FCFAF6"], "line-width": 0.9, "line-opacity": ["step", ["zoom"], ["case", [">=", ["get", "ft"], 300], 0.4, 0], 9, 0.45] } }, "land");
+      map.addLayer({ id: "sea-labels", type: "symbol", source: "sea-lines", layout: { "symbol-placement": "line", "symbol-spacing": 320, "text-field": ["step", ["zoom"], ["case", [">=", ["get", "ft"], 300], ["concat", ["to-string", ["get", "ft"]], " ft"], ""], 9, ["concat", ["to-string", ["get", "ft"]], " ft"]], "text-font": ["Noto Sans Regular"], "text-size": 11.5, "text-max-angle": 30 }, paint: { "text-color": "#FCFAF6", "text-halo-color": "#0d2a47", "text-halo-width": 1.4 } }, map.getLayer(K.LAYER) ? K.LAYER : undefined);
+    }).catch((e) => { seaReady = null; throw e; }));
+  }
+  function selectDepth(l) {
+    const lat = +l.dataset.lat, lon = +l.dataset.lon, out = +l.dataset.out, h = $("map").clientHeight;
+    setView("map");
+    map.fitBounds([[lon - 0.04, lat - 0.1], [lon + Math.min(out, 0.22) + 0.03, lat + 0.1]], { padding: phone() ? { top: 90, left: 10, right: 10, bottom: Math.round(h * 0.42) } : { top: Math.min(240, h * 0.35), left: 20, right: 60, bottom: 60 }, duration: shot ? 0 : 700 });
+    // The spot where it first reaches 100 feet.
+    for (let x = lon + 0.003; x < lon + 0.3; x += 0.001) if (depthAt([x, lat]) >= 100) return card([x, lat], "Off " + l.dataset.name);
+  }
+
   // ---------- wrecks and reefs ----------
-  let lmReady = null;
-  function landmarks(on) {
-    if (on && !lmReady) lmReady = S.landmarks.load().then((fc) => S.landmarks.add(map, fc, { labelZoom: 9.3 })).catch((e) => { lmReady = null; $("lm").checked = false; console.error(e); });
-    if (lmReady) lmReady.then(() => { if (map.getLayer(S.landmarks.LAYER)) map.setLayoutProperty(S.landmarks.LAYER, "visibility", $("lm").checked ? "visible" : "none"); });
+  const kinds = new Set(Object.keys(K.KINDS)); let snorkel = false, L = null;
+  function filter() {
+    document.querySelectorAll("#list li").forEach((l) => { l.hidden = !(kinds.has(l.dataset.kind) && (!snorkel || l.dataset.snorkel === "1")); });
+    document.querySelectorAll("#list .sec-h").forEach((h) => { h.hidden = !h.nextElementSibling.querySelector("li:not([hidden])"); });
+    $("none").hidden = !!document.querySelector("#list li:not([hidden])");
+    if (popup) popup.remove();
+    if (map && map.getLayer(K.LAYER)) map.setFilter(K.LAYER, ["all", ["in", ["get", "kind"], ["literal", [...kinds]]], snorkel ? ["get", "snorkel"] : true]);
+  }
+  function openSite(id, fly) {
+    const f = L && L.features.find((x) => x.properties.id === id); if (!f) return;
+    const pt = f.geometry.coordinates, h = $("map").clientHeight;
+    setView("map"); show(pt, K.card(f.properties, src));
+    document.querySelectorAll("#list li").forEach((l) => l.classList.toggle("active", l.dataset.id === id));
+    if (fly) map.easeTo({ center: pt, zoom: Math.max(map.getZoom(), 11), offset: [0, phone() ? -h * 0.25 : h * 0.18], duration: shot ? 0 : 700 });
+  }
+  function wireLandmarks() {
+    const pick = (e) => { const l = e.target.closest("li[data-id]"); if (l) openSite(l.dataset.id, true); };
+    $("list").addEventListener("click", pick);
+    $("list").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(e); } });
+    document.querySelectorAll("i.k").forEach((i) => { const k = i.className.replace(/^k /, ""); if (K.KINDS[k]) i.innerHTML = K.svg(k, 18); });
+    $("kinds").innerHTML = Object.entries(K.KINDS).map(([k, v]) => `<button type="button" data-k="${k}" aria-pressed="true">${K.svg(k, 18)}${esc(v.label)}</button>`).join("");
+    $("kinds").addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return; const k = b.dataset.k, all = Object.keys(K.KINDS);
+      // The first tap shows only that kind; after that, taps add or remove kinds. Emptying it shows everything again.
+      if (kinds.size === all.length) { kinds.clear(); kinds.add(k); } else if (kinds.has(k)) kinds.delete(k); else kinds.add(k);
+      if (!kinds.size) all.forEach((x) => kinds.add(x));
+      $("kinds").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", kinds.has(x.dataset.k))); filter();
+    });
+    $("snorkel").addEventListener("click", () => { snorkel = !snorkel; $("snorkel").setAttribute("aria-pressed", snorkel); filter(); });
+  }
+
+  // ---------- layers ----------
+  function apply() {
+    const cur = on.has("current"), sea = on.has("seafloor");
+    document.querySelectorAll("[data-layer]").forEach((b) => b.setAttribute("aria-pressed", on.has(b.dataset.layer)));
+    document.querySelectorAll("[data-sec]").forEach((s) => s.classList.toggle("off", !on.has(s.dataset.sec)));
+    $("timebar").hidden = !cur; $("legend").hidden = !cur && !sea; $("lg-speed").hidden = !cur || sea; $("lg-sea").hidden = !sea;
+    if (!ready) return;
+    const vis = (id, v) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v ? "visible" : "none"); };
+    // With both on, the seafloor gives the color and the streaks show the current over it.
+    vis("speed", cur && !(sea && Z)); vis(K.LAYER, on.has("landmarks"));
+    ["sea-wide", "sea-coast", "sea-lines", "sea-labels"].forEach((id) => vis(id, sea));
+    if (sea && !Z) loadSea().then(apply).catch((e) => { console.error(e); on.delete("seafloor"); apply(); });
+    if (cur !== (cv.style.opacity === "1")) start();
+  }
+  function toggle(l) {
+    if (on.has(l)) on.delete(l); else on.add(l);
+    if (popup) popup.remove();
+    apply();
+    // Keep the address in step, so a copied link opens the same layers.
+    const u = new URL(location.href); u.searchParams.delete("site"); u.searchParams.set("layers", LAYERS.filter((x) => on.has(x)).join(",") || "none");
+    history.replaceState(null, "", u.href.replace(/%2C/g, ","));
   }
 
   // ---------- controls ----------
@@ -214,7 +317,7 @@
     $("time").value = i; $("t-label").textContent = when(i) + (i === nowFrame ? " · now" : " · forecast"); $("time").setAttribute("aria-valuetext", $("t-label").textContent);
     if (popup) popup.remove();
     renderPlaces();
-    if (view && (still || paused)) stillStreaks();
+    if (view && on.has("current") && (still || paused)) stillStreaks();
   }
   function setView(v) {
     document.body.classList.toggle("view-list", v === "list");
@@ -227,6 +330,11 @@
     $("m-view").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setView(b.dataset.v); });
     $("places").addEventListener("click", (e) => { const l = e.target.closest("li[data-i]"); if (l) selectPlace(+l.dataset.i); });
     $("places").addEventListener("keydown", (e) => { const l = e.target.closest("li[data-i]"); if (l && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selectPlace(+l.dataset.i); } });
+    document.querySelectorAll("[data-layer]").forEach((b) => b.addEventListener("click", () => toggle(b.dataset.layer)));
+    const dep = (e) => { const l = e.target.closest("li[data-lat]"); if (l) selectDepth(l); };
+    $("depths").addEventListener("click", dep);
+    $("depths").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dep(e); } });
+    wireLandmarks();
     $("time").max = D.times.length - 1;
     $("time").addEventListener("input", (e) => setFrame(+e.target.value));
     if (still) $("pause").hidden = true;
@@ -236,8 +344,8 @@
   // ---------- map ----------
   function initMap() {
     const T = S.mapTheme;
-    map = new maplibregl.Map({ container: "map", style: S.mapStyle, bounds: COAST, fitBoundsOptions: { padding: pad() }, minZoom: 5.5, maxZoom: 12, maxBounds: [[-83.5, 23.6], [-75.5, 28.6]],
-      dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true, customAttribution: "Currents: HYCOM" }, preserveDrawingBuffer: shot });
+    map = new maplibregl.Map({ container: "map", style: S.mapStyle, bounds: COAST, fitBoundsOptions: { padding: pad() }, minZoom: 5.5, maxZoom: 14, maxBounds: [[-83.5, 23.6], [-75.5, 28.6]],
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true, customAttribution: "Currents: HYCOM · Seafloor: NOAA" }, preserveDrawingBuffer: shot });
     if (shot) window.__map = map;
     map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -245,30 +353,37 @@
     S.addOffice(map, src, { labelZoom: 11 });
     map.on("style.load", () => {
       S.applyMapTheme(map);
-      map.getStyle().layers.forEach((l) => { if (/^boundary/.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none"); });
+      map.getStyle().layers.forEach((l) => { if (/^boundary|park/.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none"); });
       const layers = map.getStyle().layers, next = layers[layers.findIndex((l) => l.id === "water") + 1].id, w = layers.find((l) => l.id === "water");
       map.addSource("speed", { type: "image", url: speedImage(), coordinates: [[D.lon0, LAT1], [LON1, LAT1], [LON1, D.lat0], [D.lon0, D.lat0]] });
       map.addSource("land", { type: "geojson", data: land });
       map.addLayer({ id: "speed", type: "raster", source: "speed", paint: { "raster-fade-duration": 0 } }, next);
       map.addLayer({ id: "land", type: "fill", source: "land", paint: { "fill-color": T.land } }, next);
       map.addLayer({ id: "inland-water", type: "fill", source: w.source, "source-layer": "water", filter: ["all", ["==", ["geometry-type"], "Polygon"], ["!=", ["get", "class"], "ocean"]], paint: { "fill-color": T.water } }, next);
-      map.addLayer({ id: "shore", type: "line", source: "land", paint: { "line-color": "#E9D8BE", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 11, 1.4] } }, next);
-      const q = new URLSearchParams(location.search).get("town");
-      if (q) fitTown(q);
+      map.addSource("shore", { type: "geojson", data: shoreline(land) });
+      map.addLayer({ id: "shore", type: "line", source: "shore", paint: { "line-color": "#E9D8BE", "line-opacity": 0.55, "line-width": ["interpolate", ["linear"], ["zoom"], 6, 0.6, 11, 1.4] } }, next);
       // The credits start folded behind the (i), so they don't cover the legend.
       const at = document.querySelector(".maplibregl-ctrl-attrib"); if (at) { at.classList.remove("maplibregl-compact-show"); at.removeAttribute("open"); }
-      start();
-      $("lm").addEventListener("change", (e) => { if (popup) popup.remove(); landmarks(e.target.checked); });
-      if (/[?&]landmarks=1/.test(location.search)) $("lm").checked = true;
-      if ($("lm").checked) landmarks(true);
+      ready = true; start(); apply();
+      if (params.get("town")) fitTown(params.get("town"));
+      K.load().then((fc) => { L = fc; return K.add(map, fc, { labelZoom: 9.3 }); }).then(() => { apply(); filter(); if (params.get("site")) openSite(params.get("site"), true); }).catch((e) => console.error(e));
     });
     map.on("movestart", stop);
     map.on("moveend", () => { clearTimeout(timer); timer = setTimeout(start, 60); });
     map.on("resize", () => { clearTimeout(timer); timer = setTimeout(start, 60); });
     map.on("click", (e) => {
-      const h = S.landmarks.hit(map, e.point); if (h) return show(h.geometry.coordinates, S.landmarks.card(h.properties, src, true));
+      const h = K.hit(map, e.point); if (h) return openSite(h.properties.id, false);
       const p = [e.lngLat.lng, e.lngLat.lat]; if (p[0] > D.lon0 && p[0] < LON1 && p[1] > D.lat0 && p[1] < LAT1 && !isLand(p[0], merc(p[1]))) card(p); });
-    map.on("mousemove", (e) => { if (S.landmarks.hit(map, e.point)) { map.getCanvas().style.cursor = "pointer"; return; } map.getCanvas().style.cursor = isLand(e.lngLat.lng, merc(e.lngLat.lat)) ? "" : "crosshair"; });
+    map.on("mousemove", (e) => { if (K.hit(map, e.point)) { map.getCanvas().style.cursor = "pointer"; return; } map.getCanvas().style.cursor = !(on.has("current") || on.has("seafloor")) || isLand(e.lngLat.lng, merc(e.lngLat.lat)) ? "" : "crosshair"; });
+  }
+  // The land polygons as lines, without the straight edges where the data was cut off.
+  function shoreline(land) {
+    let x0 = 999, x1 = -999, y0 = 999, y1 = -999; const out = [];
+    const each = (fn) => land.features.forEach((f) => f.geometry.coordinates.forEach(fn));
+    each((r) => r.forEach(([x, y]) => { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }));
+    const cut = (a, b) => [[0, x0], [0, x1], [1, y0], [1, y1]].some(([i, v]) => Math.abs(a[i] - v) < 1e-3 && Math.abs(b[i] - v) < 1e-3);
+    each((r) => { let run = [r[0]]; for (let i = 1; i < r.length; i++) { if (cut(r[i - 1], r[i])) { if (run.length > 1) out.push(run); run = [r[i]]; } else run.push(r[i]); } if (run.length > 1) out.push(run); });
+    return { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: out } };
   }
   function fitTown(slug) {
     fetch(ROOT + "data/south-florida/municipalities.geojson").then((r) => r.json()).then((fc) => {
@@ -283,11 +398,11 @@
     LON1 = D.lon0 + (D.nlon - 1) * D.dlon; LAT1 = D.lat0 + (D.nlat - 1) * D.dlat; Y0 = merc(D.lat0); Y1 = merc(LAT1);
     const now = Date.now() / 1000;
     D.times.forEach((t, i) => { if (Math.abs(t - now) < Math.abs(D.times[nowFrame] - now)) nowFrame = i; });
-    landMask(); frame = nowFrame; setField(); wire(); initMap(); setFrame(nowFrame);
+    apply(); landMask(); frame = nowFrame; setField(); wire(); initMap(); setFrame(nowFrame);
     const upd = new Date(D.updated).toLocaleString("en-US", { timeZone: "America/New_York", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
     const old = now - new Date(D.updated) / 1000 > 48 * 3600;
     if (old) { $("stale").hidden = false; $("stale").textContent = `The daily update is late. This forecast is from ${upd}.`; }
     $("upd").textContent = `Last updated ${upd}.`;
     $("disc-sven").innerHTML = `${esc(S.name)}, ${esc(S.title)} · Lic. ${esc(S.license)} · ${esc(S.brokerage)}, ${esc(S.brokerageAddress)} · <a href="tel:${S.phoneE164}">${esc(S.phone)}</a> · Equal Housing Opportunity.`;
-  }).catch((err) => { $("places").innerHTML = `<li><div class="tx">Could not load the current. Please try again in a few minutes.</div></li>`; console.error(err); });
+  }).catch((err) => { $("places").innerHTML = `<li><div class="tx">Could not load the map. Please try again in a few minutes.</div></li>`; console.error(err); });
 })();

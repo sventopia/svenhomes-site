@@ -1,4 +1,4 @@
-// The Ocean's underwater landmarks, shared by Wrecks and Reefs and the switch on The Current.
+// The Ocean's underwater landmarks, the Wrecks and Reefs layer.
 // Data: data/ocean/landmarks.geojson, from sven-homes/bin/build-ocean-landmarks.py.
 (function () {
   const S = window.SVEN, LAYER = "landmarks";
@@ -35,14 +35,13 @@
       const d = (q) => { const o = map.project(q.geometry.coordinates); return Math.hypot(o.x - pt.x, o.y - pt.y); };
       return f.sort((a, b) => d(a) - d(b))[0] || null;
     },
-    card: (p, src, link) => {
+    card: (p, src) => {
       const notes = [];
       if (p.preserve) notes.push("A state underwater archaeological preserve. Look, but don't take anything.");
       if (p.buoys) notes.push(`${p.buoys} mooring buoys, so boats don't have to anchor on the ${p.kind === "reef" ? "reef" : "site"}.`);
       if (p.approx) notes.push("This pin is approximate.");
       return `<div class="info"><h2>${esc(p.name)}</h2><div class="sub">${esc(p.what)} · off ${esc(p.near)}</div>
         <div class="bd"><p class="lm-f"><b>${depth(p)} deep</b> · ${esc(p.level)}<br>${esc(shore(p))}</p><p>${esc(p.text)}</p>${notes.length ? `<p class="lm-n">${notes.map(esc).join(" ")}</p>` : ""}<p class="lm-n">Source: <a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.src)}</a></p></div>
-        ${link ? `<a class="oh" href="${esc(S.keepUtm(S.root + "south-florida/ocean/wrecks-and-reefs/?site=" + p.id))}">See it on Wrecks and Reefs →</a>` : ""}
         <a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: "landmark-" + p.id }, src)))}">Ask Sven about living by the water</a></div>`;
     },
   };
