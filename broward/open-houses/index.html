@@ -3,22 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Broward Open Houses This Weekend: Map | Sven Homes</title>
-<meta name="description" content="Every open house in Broward County this weekend on one map. Filter by day, time, price, sale or rent, type, beds and city.">
+<title>Fort Lauderdale Open Houses This Weekend: Map | Sven Homes</title>
+<meta name="description" content="This weekend's open houses in Fort Lauderdale and East Broward, Deerfield Beach to Hallandale Beach, on one map. Filter by day, time, price, beds and town.">
 <link rel="canonical" href="https://maps.sven.homes/broward/open-houses/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sven Homes · Miranda Executive Realty">
-<meta property="og:title" content="Broward open houses this weekend: interactive map">
-<meta property="og:description" content="Every open house in Broward County on one map. Filter by day, time, price, rent or buy, and city.">
+<meta property="og:title" content="Fort Lauderdale &amp; East Broward open houses this weekend: map">
+<meta property="og:description" content="Every open house from Deerfield Beach to Hallandale Beach on one map, opening on Fort Lauderdale. Filter by day, time, price, rent or buy, and town.">
 <meta property="og:url" content="https://maps.sven.homes/broward/open-houses/">
-<meta property="og:image" content="https://maps.sven.homes/assets/img/og-broward-open-houses.png?v=202612191214">
+<meta property="og:image" content="https://maps.sven.homes/assets/img/og-broward-open-houses.png?v=202612211500">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Map of Broward County with this weekend's open houses marked, and the words Open Houses This Weekend. Go yourself, or send Sven.">
+<meta property="og:image:alt" content="Map of Fort Lauderdale and East Broward with this weekend's open houses marked, and the words Open Houses This Weekend. Go yourself, or send Sven.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612200045">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612211500">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0}
@@ -35,6 +35,7 @@
   .seg button{flex:1;border:0;background:none;padding:.45rem .3rem;cursor:pointer;font-size:.9rem}
   .seg button+button{border-left:1px solid var(--line)}
   .seg button[aria-pressed=true]{background:var(--atlantic);color:var(--ivory)}
+  .linkbtn{border:0;background:none;padding:0;color:var(--cobalt);text-decoration:underline;font:inherit;cursor:pointer}
   .chips{display:flex;flex-wrap:wrap;gap:.35rem}
   .chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:.3rem .7rem;cursor:pointer;font-size:.88rem}
   .chips button[aria-pressed=true]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
@@ -160,7 +161,7 @@
   }
 
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://maps.sven.homes/broward/open-houses/","url":"https://maps.sven.homes/broward/open-houses/","name":"Broward Open Houses This Weekend: Map | Sven Homes","description":"Every open house in Broward County this weekend on one map. Filter by day, time, price, sale or rent, type, beds and city.","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"Sven Homes Maps","url":"https://maps.sven.homes/"},"author":{"@id":"https://maps.sven.homes/#sven"},"about":{"@type":"AdministrativeArea","name":"Broward County, Florida"}},{"@type":"Person","@id":"https://maps.sven.homes/#sven","name":"Sven Koppány","jobTitle":"Realtor","telephone":"+1-954-243-2410","url":"https://sven.mymxrealty.com/","worksFor":{"@type":"RealEstateAgent","name":"Miranda Executive Realty","telephone":"+1-954-243-2410","address":{"@type":"PostalAddress","streetAddress":"2598 E Sunrise Blvd","addressLocality":"Fort Lauderdale","addressRegion":"FL","postalCode":"33304","addressCountry":"US"}}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://maps.sven.homes/broward/open-houses/","url":"https://maps.sven.homes/broward/open-houses/","name":"Fort Lauderdale Open Houses This Weekend: Map | Sven Homes","description":"This weekend's open houses in Fort Lauderdale and East Broward, Deerfield Beach to Hallandale Beach, on one map. Filter by day, time, price, beds and town.","inLanguage":"en-US","isPartOf":{"@type":"WebSite","name":"Sven Homes Maps","url":"https://maps.sven.homes/"},"author":{"@id":"https://maps.sven.homes/#sven"},"about":[{"@type":"City","name":"Fort Lauderdale, Florida"},{"@type":"Place","name":"East Broward: Deerfield Beach to Hallandale Beach, Florida"}]},{"@type":"Person","@id":"https://maps.sven.homes/#sven","name":"Sven Koppány","jobTitle":"Realtor","telephone":"+1-954-243-2410","url":"https://sven.mymxrealty.com/","worksFor":{"@type":"RealEstateAgent","name":"Miranda Executive Realty","telephone":"+1-954-243-2410","address":{"@type":"PostalAddress","streetAddress":"2598 E Sunrise Blvd","addressLocality":"Fort Lauderdale","addressRegion":"FL","postalCode":"33304","addressCountry":"US"}}}]}</script>
 </head>
 <body>
 <header class="site-header">
@@ -187,7 +188,7 @@
   <aside class="panel" id="panel">
     <button class="toggle" id="toggle" aria-label="Show or hide the list"></button>
     <div class="panel-head">
-      <h1>Broward open houses</h1>
+      <h1>Fort Lauderdale &amp; East Broward open houses</h1>
       <p class="when" id="when">This weekend</p>
       <div class="hook">
         <strong>Go yourself, or send Sven.</strong>
@@ -196,6 +197,10 @@
     </div>
 
     <div class="filters" id="filters">
+      <div class="full"><label>Area</label>
+        <div class="seg" data-filter="area">
+          <button data-v="fort-lauderdale" aria-pressed="true">Fort Lauderdale</button><button data-v="east-broward" aria-pressed="false">All East Broward</button>
+        </div></div>
       <div class="full"><label>Day</label>
         <div class="seg" data-filter="day">
           <button data-v="all" aria-pressed="true">Both days</button><button data-v="sat" aria-pressed="false">Saturday</button><button data-v="sun" aria-pressed="false">Sunday</button>
@@ -298,9 +303,9 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
-<script src="../../assets/js/config.js?v=202612201230"></script>
-<script src="../../assets/js/map-theme.js?v=202612200045"></script>
+<script src="../../assets/js/config.js?v=202612211500"></script>
+<script src="../../assets/js/map-theme.js?v=202612211500"></script>
 <script>window.OH_DATA = "../../data/open-houses/latest.json";</script>
-<script src="../../assets/js/open-houses.js?v=202612200045"></script>
+<script src="../../assets/js/open-houses.js?v=202612211500"></script>
 </body>
 </html>

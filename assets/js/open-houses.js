@@ -7,7 +7,8 @@
   const HOURS = [];
   for (let h = 7; h <= 20; h++) HOURS.push(h * 60);
 
-  const state = { day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, town: "", hood: "" };
+  const AREA0 = "fort-lauderdale"; // the map opens on Fort Lauderdale; "east-broward" is everything the scan keeps
+  const state = { area: AREA0, day: "all", deal: "sale", from: 7 * 60, to: 20 * 60, pmin: 0, pmax: 0, type: new Set(), beds: 0, town: "", hood: "" };
   let all = [], shown = [], map, popup, data, byId = {};
   let setView = () => {}, isMobile = () => false;
   let picks = {}; // MLS id -> "go" | "sven"
@@ -64,12 +65,14 @@
     if (state.beds && (l.beds || 0) < state.beds) return false;
     if (state.town && l._town !== state.town) return false;
     if (state.hood && !l._hoods.includes(state.hood)) return false;
+    if (!l._focus.includes(state.area)) return false;
     return true;
   }
 
   // ---------- URL state (shareable links; utm_* kept) ----------
   function readUrl() {
     const p = new URLSearchParams(location.search);
+    if (focus[p.get("area")]) state.area = p.get("area");
     if (["all", "sat", "sun"].includes(p.get("day"))) state.day = p.get("day");
     if (["all", "sale", "rent"].includes(p.get("deal"))) state.deal = p.get("deal");
     if (p.get("from")) state.from = +p.get("from") * 60 || state.from;
@@ -83,7 +86,7 @@
   function writeUrl() {
     const p = new URLSearchParams(location.search);
     const set = (k, v, dflt) => (v === dflt || v === "" ? p.delete(k) : p.set(k, v));
-    set("day", state.day, "all"); set("deal", state.deal, "sale");
+    set("area", state.area, AREA0); set("day", state.day, "all"); set("deal", state.deal, "sale");
     set("from", state.from / 60, 7); set("to", state.to / 60, 20);
     set("min", state.pmin, 0); set("max", state.pmax, 0);
     set("type", [...state.type].join(","), ""); set("beds", state.beds, 0);
@@ -105,6 +108,8 @@
     $("pmin").value = state.pmin; $("pmax").value = state.pmax;
   }
   function syncControls() {
+    document.querySelectorAll("[data-filter=area] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.area));
+    fillTowns();
     document.querySelectorAll("[data-filter=day] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.day));
     document.querySelectorAll("[data-filter=deal] button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.v === state.deal));
     document.querySelectorAll("[data-filter=type] button").forEach((b) => b.setAttribute("aria-pressed", state.type.has(b.dataset.v)));
@@ -117,7 +122,13 @@
     $("to").innerHTML = HOURS.slice(1).map((m) => `<option value="${m}">${clock(m)}</option>`).join("");
     document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
-      state[seg.dataset.filter] = b.dataset.v; if (seg.dataset.filter === "deal") { state.pmin = state.pmax = 0; }
+      const f = seg.dataset.filter;
+      if (f === "area" && state.area !== b.dataset.v) {
+        state.area = b.dataset.v;
+        if (state.town && !inFocus(state.town)) { state.town = ""; state.hood = ""; }
+        return update(true);
+      }
+      state[f] = b.dataset.v; if (f === "deal") { state.pmin = state.pmax = 0; }
       update();
     }));
     document.querySelector("[data-filter=type]").addEventListener("click", (e) => {
@@ -129,10 +140,10 @@
     $("pmin").onchange = (e) => { state.pmin = +e.target.value; update(); };
     $("pmax").onchange = (e) => { state.pmax = +e.target.value; update(); };
     $("beds").onchange = (e) => { state.beds = +e.target.value; update(); };
-    $("town").onchange = (e) => { state.town = e.target.value; state.hood = ""; update(true); };
+    $("town").onchange = (e) => { state.town = e.target.value; state.hood = ""; if (state.town && !inFocus(state.town)) state.area = "east-broward"; update(true); };
     $("hood").onchange = (e) => { state.hood = e.target.value; update(true); };
     $("reset").onclick = () => {
-      Object.assign(state, { day: "all", deal: "sale", from: 420, to: 1200, pmin: 0, pmax: 0, beds: 0, town: "", hood: "" }); state.type.clear(); update(true);
+      Object.assign(state, { area: AREA0, day: "all", deal: "sale", from: 420, to: 1200, pmin: 0, pmax: 0, beds: 0, town: "", hood: "" }); state.type.clear(); update(true);
     };
     const mobile = () => matchMedia("(max-width: 820px)").matches;
     setView = (v) => {
@@ -164,7 +175,9 @@
     const ul = $("list");
     if (!shown.length) {
       const ar = areaNow(), none = ar && !all.some((l) => (ar.kind === "town" ? l._town === ar.slug : l._hoods.includes(ar.slug)));
-      ul.innerHTML = `<li class="empty">${none ? `No open houses in ${esc(ar.name)} this weekend.` : "No open houses match. Try widening the filters."}</li>`;
+      const wider = !ar && state.area !== "east-broward" ? all.filter((l) => matches(Object.assign({}, l, { _focus: ["east-broward"] }))).length : 0;
+      ul.innerHTML = `<li class="empty">${none ? `No open houses in ${esc(ar.name)} this weekend.` : `No open houses in ${esc(focus[state.area].name)} match. ` + (wider ? "" : "Try widening the filters.")}${wider ? ` <button type="button" class="linkbtn" id="widen">See ${wider} in all of East Broward</button>` : ""}</li>`;
+      if (wider) $("widen").onclick = () => { state.area = "east-broward"; update(true); };
       return;
     }
     const cta = `<li class="cta-row"><span>Want this list every week, or help picking which ones are worth your Saturday?</span><a href="${esc(S.withSource(S.contactUrl, { utm_medium: "map", utm_campaign: "open-houses", utm_content: "weekly-list" }))}">Ask Sven</a></li>`;
@@ -229,7 +242,7 @@
     popup = new maplibregl.Popup({ offset: 12, maxWidth: "290px" }).setLngLat([l.lng, l.lat]).setHTML(popupHtml(l)).addTo(map);
   }
   function fitTo(list) {
-    const a = areaNow();
+    const a = areaNow() || focus[state.area];
     if (a) return map.fitBounds([[a.bbox[0], a.bbox[1]], [a.bbox[2], a.bbox[3]]], { padding: isMobile() ? 24 : 50, maxZoom: 15, duration: 700 });
     if (!list.length) return;
     const b = new maplibregl.LngLatBounds();
@@ -242,8 +255,9 @@
       return (sa.day > sb.day) - (sa.day < sb.day) || sa.start - sb.start || a.price - b.price;
     });
     syncControls(); writeUrl();
-    $("count").textContent = `${shown.length} of ${all.length} open houses`;
-    $("m-count").textContent = `${shown.length} of ${all.length}`;
+    const inArea = all.filter((l) => l._focus.includes(state.area)).length;
+    $("count").textContent = `${shown.length} of ${inArea} open houses in ${focus[state.area].name}`;
+    $("m-count").textContent = `${shown.length} of ${inArea}`;
     renderList();
     if (popup) popup.remove();
     const src = map && map.getSource("oh");
@@ -256,7 +270,14 @@
   const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
   const inPoly = (x, y, poly) => inRing(x, y, poly[0]) && !poly.slice(1).some((h) => inRing(x, y, h));
   const inGeom = (x, y, g) => (g.type === "Polygon" ? [g.coordinates] : g.coordinates).some((p) => inPoly(x, y, p));
-  function placeListings(fc) {
+  // The two focus areas (data/south-florida/focus-areas.geojson, built by sven-homes/bin/build-focus-areas.py).
+  let focus = {}, focusGeo = {};
+  const inFocus = (town) => (focus[state.area].towns.includes(town) || focus[state.area].parts.includes(town));
+  function placeListings(fc, foc) {
+    foc.features.forEach((f) => { focus[f.properties.id] = f.properties; focusGeo[f.properties.id] = f; });
+    all.forEach((l) => { l._focus = foc.features.filter((f) => inGeom(l.lng, l.lat, f.geometry)).map((f) => f.properties.id); });
+    all = all.filter((l) => l._focus.includes("east-broward")); // data files from before 2026-12-21 held all of Broward
+    byId = {}; all.forEach((l) => (byId[l.id] = l));
     fc.features.forEach((f) => { const p = f.properties; areas[p.kind][p.slug] = p; areaGeo[p.kind + ":" + p.slug] = f; p.count = 0; });
     all.forEach((l) => {
       l._town = ""; l._hoods = [];
@@ -270,8 +291,15 @@
   }
   const areaNow = () => (state.hood && areas.hood[state.hood]) || (state.town && areas.town[state.town]) || null;
   function fillTowns() {
-    const t = Object.values(areas.town).sort((a, b) => a.name.localeCompare(b.name));
-    $("town").innerHTML = `<option value="">All towns</option>` + t.map((p) => `<option value="${p.slug}">${esc(p.name)} (${p.count})</option>`).join("");
+    // Towns of the current area; a town that is only partly in it (the east end of Tamarac) only when it has open houses.
+    const t = Object.values(areas.town).filter((p) => focus[state.area].towns.includes(p.slug) || (focus[state.area].parts.includes(p.slug) && p.count) || p.slug === state.town)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const key = state.area + t.map((p) => p.slug).join();
+    if ($("town").dataset.key !== key) {
+      $("town").innerHTML = `<option value="">All of ${esc(focus[state.area].name)}</option>` + t.map((p) => `<option value="${p.slug}">${esc(p.name)}${focus[state.area].parts.includes(p.slug) ? " (east end)" : ""} (${p.count})</option>`).join("");
+      $("town").dataset.key = key;
+    }
+    $("town").value = state.town;
   }
   function fillHoods() {
     const h = Object.values(areas.hood).filter((p) => p.town === state.town).sort((a, b) => a.name.localeCompare(b.name));
@@ -287,12 +315,16 @@
   function showArea() {
     const src = map && map.getSource("area"); if (!src) return;
     const a = areaNow();
-    src.setData({ type: "FeatureCollection", features: a ? [areaGeo[a.kind + ":" + a.slug]] : [] });
+    const f = a ? areaGeo[a.kind + ":" + a.slug] : focusGeo[state.area];
+    src.setData({ type: "FeatureCollection", features: f ? [{ ...f, properties: { focus: !a } }] : [] });
   }
 
   // ---------- map ----------
   function initMap() {
-    map = new maplibregl.Map({ container: "map", style: S.mapStyle, center: [-80.2, 26.13], zoom: 9.6, attributionControl: { compact: true } });
+    const shot = new URLSearchParams(location.search).has("shot"); // tests: keep the canvas readable, expose the map
+    map = new maplibregl.Map({ container: "map", style: S.mapStyle, center: [-80.15, 26.15], zoom: 10.6, attributionControl: { compact: true },
+      ...(shot ? { preserveDrawingBuffer: true } : {}) });
+    if (shot) window.__map = map;
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: false } }), "top-right");
     map.on("style.load", () => SVEN.applyMapTheme(map));
@@ -300,8 +332,8 @@
     const T = SVEN.mapTheme;
     map.on("load", () => {
       map.addSource("area", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": "#E5A663", "fill-opacity": 0.08 } });
-      map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": "#E5A663", "line-width": 2.5 } });
+      map.addLayer({ id: "area-fill", type: "fill", source: "area", paint: { "fill-color": "#E5A663", "fill-opacity": ["case", ["get", "focus"], 0.03, 0.08] } });
+      map.addLayer({ id: "area-line", type: "line", source: "area", paint: { "line-color": "#E5A663", "line-width": ["case", ["get", "focus"], 1.6, 2.5], "line-opacity": ["case", ["get", "focus"], 0.7, 1] } });
       showArea();
       map.addSource("oh", { type: "geojson", data: geojson(), cluster: true, clusterRadius: 38, clusterMaxZoom: 13 });
       map.addLayer({ id: "clusters", type: "circle", source: "oh", filter: ["has", "point_count"],
@@ -495,15 +527,18 @@
 
   // ---------- boot ----------
   const AREAS = window.OH_AREAS || "../../data/open-houses/areas.geojson";
+  const FOCUS = window.OH_FOCUS || "../../data/south-florida/focus-areas.geojson";
   Promise.all([fetch(window.OH_DATA, { cache: "no-cache" }).then((r) => r.json()),
-    fetch(AREAS).then((r) => r.json()).catch(() => ({ features: [] }))]).then(([d, areaFc]) => {
+    fetch(AREAS).then((r) => r.json()).catch(() => ({ features: [] })), fetch(FOCUS).then((r) => r.json())]).then(([d, areaFc, foc]) => {
     data = d; all = d.listings; all.forEach((l) => (byId[l.id] = l));
     const sat = new Date(d.saturday + "T12:00"), sun = new Date(d.sunday + "T12:00");
     const md = (x) => x.toLocaleDateString("en-US", { month: "long", day: "numeric" });
-    $("when").textContent = `Saturday ${md(sat)} & Sunday ${md(sun)} · ${all.length} open houses`;
-    placeListings(areaFc); fillTowns();
+    placeListings(areaFc, foc);
+    $("when").textContent = `Saturday ${md(sat)} & Sunday ${md(sun)} · ${all.length} open houses in East Broward`;
     readUrl();
-    if (!areas.town[state.town]) state.town = "";
+    const east = focus["east-broward"];
+    if (!areas.town[state.town] || !(east.towns.includes(state.town) || east.parts.includes(state.town))) state.town = "";
+    if (state.town && !inFocus(state.town)) state.area = "east-broward";
     if (!areas.hood[state.hood] || areas.hood[state.hood].town !== state.town) state.hood = "";
     const upd = new Date(d.updated).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
     $("disclaimer").innerHTML = `
