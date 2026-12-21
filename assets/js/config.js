@@ -61,6 +61,9 @@ window.SVEN.maps = [
     place: "Open houses in {name} this weekend", hoods: true },
   { path: "south-florida/planes-and-trains/", label: "Navigating SoFlo", note: "Planes and Trains: airports and rail",
     covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "Trains and airports near {name}", hoods: true },
+  // The towns on the water, from sven-homes/bin/build-ocean-coast.py.
+  { path: "south-florida/ocean/current/", label: "The Ocean", note: "The Current: the Gulf Stream, updated daily",
+    covers: { towns: ["aventura", "bal-harbour", "bay-harbor-islands", "boca-raton", "boynton-beach", "briny-breezes", "coral-gables", "cutler-bay", "dania-beach", "deerfield-beach", "delray-beach", "fort-lauderdale", "golden-beach", "gulf-stream", "hallandale-beach", "highland-beach", "hillsboro-beach", "hollywood", "hypoluxo", "indian-creek", "juno-beach", "jupiter", "jupiter-inlet-colony", "key-biscayne", "lake-park", "lake-worth-beach", "lantana", "lauderdale-by-the-sea", "lighthouse-point", "manalapan", "miami", "miami-beach", "miami-shores", "north-bay-village", "north-miami", "north-miami-beach", "north-palm-beach", "ocean-ridge", "palm-beach", "palm-beach-shores", "palmetto-bay", "pompano-beach", "riviera-beach", "sea-ranch-lakes", "south-palm-beach", "sunny-isles-beach", "surfside", "tequesta", "west-palm-beach"] }, place: "The ocean current off {name}" },
 ];
 // The maps that cover a place (a town slug and its county; hood slug optional), with links that open at it.
 window.SVEN.mapsFor = function (town, county, hood) {
