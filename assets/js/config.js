@@ -53,12 +53,12 @@ window.SVEN.wireHeader = function (extra) {
 //   place: the card line, with {name} for the town or neighborhood; hoods: true if it takes ?hood=
 window.SVEN.maps = [
   { path: "south-florida/cities/", label: "South Florida cities & towns", note: "Towns and neighborhoods in Palm Beach, Broward, Miami-Dade", hub: true },
-  { path: "south-florida/population/", label: "Life in SoFlo", note: "The People of South Florida",
-    covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "The People of {name}", hoods: true },
   // East Broward only since 2026-12-21: the towns of "east-broward" in data/south-florida/focus-areas.geojson.
   { path: "broward/open-houses/", label: "Fort Lauderdale open houses", note: "East Broward this weekend, updated every 6 hours",
     covers: { towns: ["boulevard-gardens", "dania-beach", "deerfield-beach", "fort-lauderdale", "franklin-park", "hallandale-beach", "hillsboro-beach", "hollywood", "lauderdale-by-the-sea", "lazy-lake", "lighthouse-point", "oakland-park", "pembroke-park", "pompano-beach", "roosevelt-gardens", "sea-ranch-lakes", "washington-park", "west-park", "wilton-manors"] },
     place: "Open houses in {name} this weekend", hoods: true },
+  { path: "south-florida/population/", label: "Life in SoFlo", note: "The People of South Florida",
+    covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "The People of {name}", hoods: true },
   { path: "south-florida/planes-and-trains/", label: "Navigating SoFlo", note: "Planes and Trains: airports and rail",
     covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "Trains and airports near {name}", hoods: true },
   // The towns on the water, from sven-homes/bin/build-ocean-coast.py.
