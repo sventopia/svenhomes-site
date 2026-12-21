@@ -57,9 +57,9 @@ window.SVEN.maps = [
   { path: "broward/open-houses/", label: "Fort Lauderdale open houses", note: "East Broward this weekend, updated every 6 hours",
     covers: { towns: ["boulevard-gardens", "dania-beach", "deerfield-beach", "fort-lauderdale", "franklin-park", "hallandale-beach", "hillsboro-beach", "hollywood", "lauderdale-by-the-sea", "lazy-lake", "lighthouse-point", "oakland-park", "pembroke-park", "pompano-beach", "roosevelt-gardens", "sea-ranch-lakes", "washington-park", "west-park", "wilton-manors"] },
     place: "Open houses in {name} this weekend", hoods: true },
-  { path: "south-florida/population/", label: "Life in SoFlo", note: "The People of South Florida",
+  { path: "south-florida/population/", label: "The People", note: "Where South Florida lives, one dot per 100 people",
     covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "The People of {name}", hoods: true },
-  { path: "south-florida/planes-and-trains/", label: "Navigating SoFlo", note: "Planes and Trains: airports and rail",
+  { path: "south-florida/planes-and-trains/", label: "Hither and Thither", note: "Planes and Trains: airports and rail",
     covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "Trains and airports near {name}", hoods: true },
   // The towns on the water, from sven-homes/bin/build-ocean-coast.py.
   { path: "south-florida/ocean/", label: "The Ocean", note: "The Gulf Stream, the seafloor, wrecks and reefs",

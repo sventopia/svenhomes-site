@@ -1,4 +1,4 @@
-// Life in SoFlo (maps.sven.homes/south-florida/population/).
+// The People (maps.sven.homes/south-florida/population/).
 // Default view, The People of South Florida: one ivory dot per 100 people.
 // Flying out (?layer=flying-out): the same dots, colored by the drive to DJT, FLL and MIA.
 // A walk to the beach (?layer=beach): the same dots, colored by the walk to a public ocean beach.

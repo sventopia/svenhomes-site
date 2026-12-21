@@ -1,4 +1,4 @@
-// Navigating SoFlo: Planes and Trains (maps.sven.homes/south-florida/planes-and-trains/).
+// Hither and Thither: Planes and Trains (maps.sven.homes/south-florida/planes-and-trains/).
 // Data: data/south-florida/rail.json, built by sven-homes/bin/build-south-florida-rail.py (OpenStreetMap, plus our
 // estimate of Broward Commuter Rail South). The airports, lines and planned line are described in the page's HTML,
 // so search engines read them; this script draws the map, the station list and the cards.
