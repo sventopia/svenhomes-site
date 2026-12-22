@@ -1,9 +1,10 @@
 // The Ocean (maps.sven.homes/south-florida/ocean/): one map with layers that switch on and off.
 //   current    data/ocean/current.json (HYCOM, refreshed daily by sven-homes/bin/ocean-current-daily.sh). Color = speed, streaks = direction.
 //   seafloor   data/ocean/seafloor* (NOAA, sven-homes/bin/build-ocean-seafloor.py). Loaded the first time it's switched on.
+//   flood      FEMA flood zones: vector tiles in data/flood/tiles (sven-homes/bin/build-flood-zones.py). Loaded the first time it's switched on.
 //   landmarks  ocean-landmarks.js and data/ocean/landmarks.geojson. The list is written into the page by build-ocean-landmarks.py.
 // The shoreline is data/ocean/land.geojson (OpenStreetMap, sven-homes/bin/build-ocean-coast.py).
-// ?layers=current,seafloor,landmarks picks the layers, ?town=<slug> opens at that town's coast, ?site=<id> opens one landmark.
+// ?layers=current,seafloor,flood,landmarks picks the layers, ?town=<slug> opens at that town's coast (with flood on: the town itself, or ?hood=<slug>), ?site=<id> opens one landmark.
 // To add a layer: a name in LAYERS, a <section data-sec> and a button in the page, and its map layers in apply().
 (function () {
   const S = window.SVEN, K = S.landmarks, $ = (id) => document.getElementById(id), ROOT = "../../";
@@ -11,7 +12,7 @@
   const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const phone = () => matchMedia("(max-width:820px)").matches;
   const params = new URLSearchParams(location.search), shot = params.get("shot") === "1";
-  const LAYERS = ["current", "seafloor", "landmarks"];
+  const LAYERS = ["current", "seafloor", "flood", "landmarks"];
   const on = new Set((params.get("layers") || "").split(",").filter((l) => LAYERS.includes(l)));
   if (!on.size && params.get("layers") !== "none") { on.add("current"); on.add("landmarks"); }
   if (params.get("site")) on.add("landmarks");
@@ -22,7 +23,7 @@
   // Speed in knots -> color, dark to light, so faster always reads brighter.
   const RAMP = [[0, 10, 31, 54], [0.5, 18, 64, 107], [1, 31, 111, 160], [1.5, 53, 165, 165], [2, 140, 205, 160], [3, 244, 214, 137]];
   let ready = false, map, D, U, V, F, land, frame = 0, nowFrame = 0, popup = null, paused = false;
-  let mask, MW, MH;
+  let mask, MW, MH, ABOVE;
 
   // ---------- the field ----------
   const merc = (lat) => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
@@ -93,6 +94,7 @@
     const d = g.getImageData(0, 0, MW, MH).data; mask = new Uint8Array(MW * MH);
     for (let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3] > 127 ? 1 : 0;
   }
+  const inGrid = (p) => p[0] > D.lon0 && p[0] < LON1 && p[1] > D.lat0 && p[1] < LAT1;
   const isLand = (lon, my) => { const x = Math.floor((lon - D.lon0) / (LON1 - D.lon0) * MW), y = Math.floor((Y1 - my) / (Y1 - Y0) * MH); return x < 0 || y < 0 || x >= MW || y >= MH ? 0 : mask[y * MW + x]; };
 
   // ---------- streaks ----------
@@ -179,9 +181,11 @@
   }
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   // One card for a spot in the water, with a line from each layer that's on.
-  function card(pt, title) {
-    const cur = on.has("current"), sea = on.has("seafloor"), ft = sea ? depthAt(pt) : null, r = cur ? at(pt[0], pt[1], F.u, F.v) : null;
-    if (!cur && !sea) return;
+  function card(pt, title, px) {
+    const wet = inGrid(pt) && !isLand(pt[0], merc(pt[1])), fz = on.has("flood") ? floodAt(pt, px) : null;
+    const cur = on.has("current") && wet, sea = on.has("seafloor") && wet, ft = sea ? depthAt(pt) : null, r = cur ? at(pt[0], pt[1], F.u, F.v) : null;
+    if (!cur && !sea && !fz) return;
+    if (!cur && !sea) return show(pt, floodCard(fz, pt, title));
     let head = "", out = "", sub = [title && esc(title)];
     if (r) {
       const m = Math.hypot(r[0], r[1]), kn = m * KN;
@@ -193,6 +197,7 @@
       out = `<p>The bottom is about ${d} down${compare(ft)}.</p>` + out;
     } else if (sea && !head) head = "No depth here";
     if (!head) head = "No reading here";
+    if (fz) out += `<div class="more"><div class="mh">Flood zone</div><p><b>${esc(fz.title)}</b>. ${fz.text}</p></div>`;
     show(pt, `<div class="info"><h2>${head}</h2><div class="sub">${sub.filter(Boolean).join(" · ")}</div><div class="bd"><p>${cap(mi(offshore(pt)))} from the Florida shore.</p>${out}</div>
       <a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: "card" }, src)))}">Ask Sven about living by the water</a></div>`);
   }
@@ -255,6 +260,75 @@
     for (let x = lon + 0.003; x < lon + 0.3; x += 0.001) if (depthAt([x, lat]) >= 100) return card([x, lat], "Off " + l.dataset.name);
   }
 
+  // ---------- flood zones ----------
+  let FM = null, COV = null, FS = null, floodReady = null;
+  const FCOL = ["match", ["get", "g"], "V", "#F0806C", "A", "#3f9fe0", "#a9cdea"];
+  function loadFlood() {
+    if (floodReady) return floodReady;
+    const get = (f) => fetch(ROOT + "data/flood/" + f + "?v=1").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+    return (floodReady = Promise.all([get("meta.json"), get("coverage.geojson"), get("stats.json").catch(() => null)]).then(([m, cov, st]) => {
+      FM = m; COV = cov; FS = st;
+      map.addSource("flood", { type: "vector", tiles: [new URL(ROOT + "data/flood/tiles/", location.href).href + "{z}/{x}/{y}.pbf?v=1"], minzoom: m.minzoom, maxzoom: m.maxzoom, bounds: m.bounds, attribution: "Flood zones: FEMA" });
+      map.addLayer({ id: "flood", type: "fill", source: "flood", "source-layer": "flood", paint: { "fill-color": FCOL, "fill-antialias": false,
+        "fill-opacity": ["match", ["get", "g"], "V", 0.7, "A", 0.55, 0.3] } }, ABOVE);
+      renderFloodTowns();
+    }).catch((e) => { floodReady = null; throw e; }));
+  }
+  function inside(pt, g) {
+    const polys = g.type === "Polygon" ? [g.coordinates] : g.coordinates; let hit = false;
+    for (const poly of polys) for (const r of poly) for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+      if ((r[i][1] > pt[1]) !== (r[j][1] > pt[1]) && pt[0] < (r[j][0] - r[i][0]) * (pt[1] - r[i][1]) / (r[j][1] - r[i][1]) + r[i][0]) hit = !hit;
+    }
+    return hit;
+  }
+  const RANK = { V: 3, A: 2, X: 1 };
+  // What FEMA's map says at this spot: the zone drawn there, or zone X anywhere else on land in the three counties.
+  function floodAt(pt, px) {
+    if (!COV || !map.getLayer("flood")) return null;
+    const fs = map.queryRenderedFeatures(px || map.project(pt), { layers: ["flood"] }).sort((a, b) => RANK[b.properties.g] - RANK[a.properties.g]);
+    const p = fs[0] && fs[0].properties;
+    if (!p) return COV.features.some((f) => inside(pt, f.geometry)) && isLandAny(pt) ? zone({ z: "min" }) : null;
+    return zone(p);
+  }
+  const isLandAny = (pt) => !inGrid(pt) || isLand(pt[0], merc(pt[1]));
+  const HIGH = "Lenders require flood insurance for a federally backed mortgage.";
+  function zone(p) {
+    const ft = (n) => `${n} ${n === 1 ? "foot" : "feet"}`;
+    const bfe = p.bfe ? ` The base flood elevation is ${ft(p.bfe)}${p.dat ? ` (${p.dat})` : ""}: new buildings must be raised above it.` : (["AE", "AH", "VE"].includes(p.z) && map.getZoom() < 12 ? " Zoom in to see the base flood elevation." : "");
+    switch (p.z) {
+      case "VE": case "V": return { z: "VE", g: "V", title: "Zone VE: coastal high hazard", text: `In a storm with a 1% chance each year, waves 3 feet or higher can reach this spot. ${HIGH} Building rules are the strictest here.${bfe}` };
+      case "AE": return { z: "AE", g: "A", title: p.fw ? "Zone AE floodway: high risk" : "Zone AE: high risk", text: `A 1% chance of flooding in any year, which adds up to about 1 in 4 over a 30-year mortgage. ${HIGH}${p.fw ? " A floodway is the channel that must stay open to carry floodwater, so building is tightly limited." : ""}${bfe}` };
+      case "AH": return { z: "AH", g: "A", title: "Zone AH: high risk, shallow ponding", text: `A 1% chance each year of water pooling 1 to 3 feet deep. ${HIGH}${bfe}` };
+      case "AO": return { z: "AO", g: "A", title: "Zone AO: high risk, shallow flow", text: `A 1% chance each year of water running across the ground 1 to 3 feet deep${p.dep ? `, about ${ft(p.dep)} here` : ""}. ${HIGH}` };
+      case "A": return { z: "A", g: "A", title: "Zone A: high risk", text: `A 1% chance of flooding in any year. FEMA hasn't set a flood elevation here. ${HIGH}` };
+      case "X": return { z: "X", g: "X", title: "Zone X (shaded): moderate risk", text: "A 0.2% chance of flooding each year, the so-called 500-year flood. Flood insurance isn't required, but it's recommended and usually costs less than in a high-risk zone." };
+      default: return { z: "X", g: "min", title: "Zone X: minimal risk", text: "Outside FEMA's mapped flood zones, so insurance isn't required. Heavy rain can still flood streets and homes here: FEMA says more than 20% of flood insurance claims come from outside the high-risk zones." };
+    }
+  }
+  const asOf = () => FM ? new Date(FM.data_date + "T12:00:00").toLocaleDateString("en-US", { month: "long", year: "numeric" }) : "";
+  function floodCard(fz, pt, title) {
+    const msc = "https://msc.fema.gov/portal/search?AddressQuery=" + encodeURIComponent(pt[1].toFixed(5) + "," + pt[0].toFixed(5));
+    return `<div class="info"><h2>${esc(fz.title)}</h2><div class="sub">${[title && esc(title), "FEMA flood map, as of " + esc(asOf())].filter(Boolean).join(" · ")}</div>
+      <div class="bd"><p>${fz.text}</p><p class="fine">For a specific home, check <a href="${msc}" rel="noopener" target="_blank">FEMA's official map</a>. Only a lender's flood determination is official.</p></div>
+      <a class="ask" href="${esc(S.withSource(S.contactUrl, Object.assign({ utm_content: "flood-card" }, src)))}">Ask Sven about flood zones and insurance</a></div>`;
+  }
+  // The panel's list: the towns with the most land in high-risk zones.
+  let MUNI = null;
+  const muni = () => MUNI || (MUNI = fetch(ROOT + "data/south-florida/municipalities.geojson").then((r) => r.json()));
+  function renderFloodTowns() {
+    if (!FS || !$("flood-towns")) return;
+    const rows = Object.entries(FS.towns).filter(([, t]) => t.kind === "municipality" && t.A != null).map(([slug, t]) => [slug, t, t.A + t.V]).sort((a, b) => b[2] - a[2]).slice(0, 10);
+    const CN = { "broward": "Broward", "miami-dade": "Miami-Dade", "palm-beach": "Palm Beach" };
+    $("flood-towns").innerHTML = rows.map(([slug, t, hi]) => `<li data-town="${esc(slug)}" tabindex="0" role="button"><div class="nm">${esc(t.name)}<span class="kn">${Math.round(hi)}%</span></div><div class="tx">${esc(CN[t.county] || "")} · ${t.V >= 1 ? `${Math.round(t.V)}% coastal high hazard (VE), ` : ""}mostly zone ${esc(t.top || "AE")}</div></li>`).join("");
+  }
+  function selectFloodTown(slug) {
+    muni().then((fc) => {
+      const f = fc.features.find((x) => x.properties.slug === slug); if (!f) return;
+      const b = f.properties.bbox; setView("map");
+      map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad(), duration: shot ? 0 : 700, maxZoom: 14 });
+    });
+  }
+
   // ---------- wrecks and reefs ----------
   const kinds = new Set(Object.keys(K.KINDS)); let snorkel = false, L = null;
   function filter() {
@@ -289,16 +363,18 @@
 
   // ---------- layers ----------
   function apply() {
-    const cur = on.has("current"), sea = on.has("seafloor");
+    const cur = on.has("current"), sea = on.has("seafloor"), fl = on.has("flood");
     document.querySelectorAll("[data-layer]").forEach((b) => b.setAttribute("aria-pressed", on.has(b.dataset.layer)));
     document.querySelectorAll("[data-sec]").forEach((s) => s.classList.toggle("off", !on.has(s.dataset.sec)));
-    $("timebar").hidden = !cur; $("legend").hidden = !cur && !sea; $("lg-speed").hidden = !cur || sea; $("lg-sea").hidden = !sea;
+    $("timebar").hidden = !cur; $("legend").hidden = !cur && !sea && !fl; $("lg-speed").hidden = !cur || sea; $("lg-sea").hidden = !sea; $("lg-flood").hidden = !fl;
     if (!ready) return;
     const vis = (id, v) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", v ? "visible" : "none"); };
     // With both on, the seafloor gives the color and the streaks show the current over it.
     vis("speed", cur && !(sea && Z)); vis(K.LAYER, on.has("landmarks"));
     ["sea-wide", "sea-coast", "sea-lines", "sea-labels"].forEach((id) => vis(id, sea));
+    vis("flood", fl);
     if (sea && !Z) loadSea().then(apply).catch((e) => { console.error(e); on.delete("seafloor"); apply(); });
+    if (fl && !FM) loadFlood().then(apply).catch((e) => { console.error(e); on.delete("flood"); apply(); });
     if (cur !== (cv.style.opacity === "1")) start();
   }
   function toggle(l) {
@@ -331,6 +407,9 @@
     $("places").addEventListener("click", (e) => { const l = e.target.closest("li[data-i]"); if (l) selectPlace(+l.dataset.i); });
     $("places").addEventListener("keydown", (e) => { const l = e.target.closest("li[data-i]"); if (l && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); selectPlace(+l.dataset.i); } });
     document.querySelectorAll("[data-layer]").forEach((b) => b.addEventListener("click", () => toggle(b.dataset.layer)));
+    const ft = (e) => { const l = e.target.closest("li[data-town]"); if (l) selectFloodTown(l.dataset.town); };
+    $("flood-towns").addEventListener("click", ft);
+    $("flood-towns").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ft(e); } });
     const dep = (e) => { const l = e.target.closest("li[data-lat]"); if (l) selectDepth(l); };
     $("depths").addEventListener("click", dep);
     $("depths").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dep(e); } });
@@ -345,7 +424,7 @@
   function initMap() {
     const T = S.mapTheme;
     map = new maplibregl.Map({ container: "map", style: S.mapStyle, bounds: COAST, fitBoundsOptions: { padding: pad() }, minZoom: 5.5, maxZoom: 14, maxBounds: [[-83.5, 23.6], [-75.5, 28.6]],
-      dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true, customAttribution: "Currents: HYCOM · Seafloor: NOAA" }, preserveDrawingBuffer: shot });
+      dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: true, customAttribution: "Currents: HYCOM · Seafloor: NOAA · Flood zones: FEMA" }, preserveDrawingBuffer: shot });
     if (shot) window.__map = map;
     map.touchZoomRotate.disableRotation(); map.keyboard.disableRotation();
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
@@ -355,6 +434,7 @@
       S.applyMapTheme(map);
       map.getStyle().layers.forEach((l) => { if (/^boundary|park/.test(l.id)) map.setLayoutProperty(l.id, "visibility", "none"); });
       const layers = map.getStyle().layers, next = layers[layers.findIndex((l) => l.id === "water") + 1].id, w = layers.find((l) => l.id === "water");
+      ABOVE = next;
       map.addSource("speed", { type: "image", url: speedImage(), coordinates: [[D.lon0, LAT1], [LON1, LAT1], [LON1, D.lat0], [D.lon0, D.lat0]] });
       map.addSource("land", { type: "geojson", data: land });
       map.addLayer({ id: "speed", type: "raster", source: "speed", paint: { "raster-fade-duration": 0 } }, next);
@@ -373,8 +453,12 @@
     map.on("resize", () => { clearTimeout(timer); timer = setTimeout(start, 60); });
     map.on("click", (e) => {
       const h = K.hit(map, e.point); if (h) return openSite(h.properties.id, false);
-      const p = [e.lngLat.lng, e.lngLat.lat]; if (p[0] > D.lon0 && p[0] < LON1 && p[1] > D.lat0 && p[1] < LAT1 && !isLand(p[0], merc(p[1]))) card(p); });
-    map.on("mousemove", (e) => { if (K.hit(map, e.point)) { map.getCanvas().style.cursor = "pointer"; return; } map.getCanvas().style.cursor = !(on.has("current") || on.has("seafloor")) || isLand(e.lngLat.lng, merc(e.lngLat.lat)) ? "" : "crosshair"; });
+      card([e.lngLat.lng, e.lngLat.lat], null, e.point); });
+    map.on("mousemove", (e) => {
+      if (K.hit(map, e.point)) { map.getCanvas().style.cursor = "pointer"; return; }
+      const p = [e.lngLat.lng, e.lngLat.lat], wet = inGrid(p) && !isLand(p[0], merc(p[1]));
+      map.getCanvas().style.cursor = (wet && (on.has("current") || on.has("seafloor"))) || (on.has("flood") && FM) ? "crosshair" : "";
+    });
   }
   // The land polygons as lines, without the straight edges where the data was cut off.
   function shoreline(land) {
@@ -385,11 +469,15 @@
     each((r) => { let run = [r[0]]; for (let i = 1; i < r.length; i++) { if (cut(r[i - 1], r[i])) { if (run.length > 1) out.push(run); run = [r[i]]; } else run.push(r[i]); } if (run.length > 1) out.push(run); });
     return { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: out } };
   }
+  // With flood zones on, open on the town (or ?hood=) itself; otherwise on the water off its coast.
   function fitTown(slug) {
-    fetch(ROOT + "data/south-florida/municipalities.geojson").then((r) => r.json()).then((fc) => {
-      const f = fc.features.find((x) => x.properties.slug === slug); if (!f) return;
+    const hood = params.get("hood"), fl = on.has("flood");
+    const file = fl && hood ? "neighborhoods.geojson" : "municipalities.geojson";
+    fetch(ROOT + "data/south-florida/" + file).then((r) => r.json()).then((fc) => {
+      const f = fc.features.find((x) => fl && hood ? x.properties.town === slug && x.properties.slug === hood : x.properties.slug === slug); if (!f) return;
       const b = f.properties.bbox;
-      map.fitBounds([[b[0] - 0.05, b[1] - 0.06], [b[2] + 0.6, b[3] + 0.06]], { padding: pad(), duration: 0 });
+      if (fl) map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad(), duration: 0, maxZoom: 15 });
+      else map.fitBounds([[b[0] - 0.05, b[1] - 0.06], [b[2] + 0.6, b[3] + 0.06]], { padding: pad(), duration: 0 });
     }).catch(() => {});
   }
 

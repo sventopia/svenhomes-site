@@ -62,8 +62,11 @@ window.SVEN.maps = [
   { path: "south-florida/planes-and-trains/", label: "Hither and Thither", note: "Planes and Trains: airports and rail",
     covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "Trains and airports near {name}", hoods: true },
   // The towns on the water, from sven-homes/bin/build-ocean-coast.py.
-  { path: "south-florida/ocean/", label: "The Ocean", note: "The Gulf Stream, the seafloor, wrecks and reefs",
+  { path: "south-florida/ocean/", label: "The Ocean", note: "The Gulf Stream, seafloor, flood zones, wrecks and reefs",
     covers: { towns: ["aventura", "bal-harbour", "bay-harbor-islands", "boca-raton", "boynton-beach", "briny-breezes", "coral-gables", "cutler-bay", "dania-beach", "deerfield-beach", "delray-beach", "fort-lauderdale", "golden-beach", "gulf-stream", "hallandale-beach", "highland-beach", "hillsboro-beach", "hollywood", "hypoluxo", "indian-creek", "juno-beach", "jupiter", "jupiter-inlet-colony", "key-biscayne", "lake-park", "lake-worth-beach", "lantana", "lauderdale-by-the-sea", "lighthouse-point", "manalapan", "miami", "miami-beach", "miami-shores", "north-bay-village", "north-miami", "north-miami-beach", "north-palm-beach", "ocean-ridge", "palm-beach", "palm-beach-shores", "palmetto-bay", "pompano-beach", "riviera-beach", "sea-ranch-lakes", "south-palm-beach", "sunny-isles-beach", "surfside", "tequesta", "west-palm-beach"] }, place: "The ocean off {name}" },
+  // The Ocean map's Flood Zones layer, listed on its own so people find it. Every town in the three counties.
+  { path: "south-florida/ocean/?layers=flood", label: "Flood Zones", note: "FEMA's flood insurance map, street by street",
+    covers: { counties: ["palm-beach", "broward", "miami-dade"] }, place: "Flood zones in {name}", hoods: true },
 ];
 // The maps that cover a place (a town slug and its county; hood slug optional), with links that open at it.
 window.SVEN.mapsFor = function (town, county, hood) {
@@ -92,7 +95,7 @@ window.SVEN.buildNav = function () {
   const S = window.SVEN, esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const here = location.pathname.replace(/index\.html$/, "");
   const item = (path, label, note) => {
-    const href = S.root + path, cur = new URL(href).pathname === here;
+    const href = S.root + path, cur = !path.includes("?") && new URL(href).pathname === here;
     return `<a href="${esc(S.keepUtm(href))}"${cur ? ' aria-current="page" class="cur"' : ""}><span class="nt">${esc(label)}</span>${note ? `<span class="ns">${esc(note)}</span>` : ""}</a>`;
   };
   // On phones the Boldtrail links (hidden in the bar) move into this menu.

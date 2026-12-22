@@ -22,7 +22,7 @@
 <!--/LD-->
 <link rel="icon" href="../../assets/img/dog_cobalt.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="../../assets/css/site.css?v=202612212900">
+<link rel="stylesheet" href="../../assets/css/site.css?v=202612213000">
 <style>
   body{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
   .app{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
@@ -154,7 +154,13 @@
   .timebar{position:static;width:min(400px,100%);box-sizing:border-box}
   .timebar[hidden],.legend[hidden],.legend [hidden]{display:none}
   .legend .bar.sea{background:linear-gradient(90deg,#eedeb8 0,#b0dec7 12%,#68c8be 23%,#34a0b0 36%,#26769f 57%,#1d5486 75%,#0d2649 100%)}
-  @media (max-width:820px){.layers button{font-size:.8rem;padding:.45rem .6rem}}
+  i.fz{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.4rem;vertical-align:-1px;border:1px solid rgba(13,42,71,.35)}
+  i.fz.v{background:#F0806C}i.fz.a{background:#3f9fe0}i.fz.x{background:#a9cdea}i.fz.n{background:#10304f}
+  #lg-flood:not([hidden]){display:flex;gap:.6rem;align-items:center}#lg-flood span{white-space:nowrap}
+  .info .fine{font-size:.82rem;color:var(--muted)}
+  .info .fine a{color:var(--cobalt)}
+  .cards.key li{cursor:default}.cards.key li:hover{background:none;border-color:transparent}
+  @media (max-width:820px){.layers button{font-size:.8rem;padding:.45rem .55rem}.layers .lg{display:none}}
 </style>
 </head>
 <body>
@@ -218,6 +224,26 @@
           </div>
         </div>
       </section>
+      <section class="layer" data-sec="flood">
+        <h2><button type="button" data-layer="flood" aria-pressed="false"><span class="lt">Flood Zones<small>FEMA's flood insurance map, street by street</small></span><span class="sw-t" aria-hidden="true"></span></button></h2>
+        <div class="body">
+          <h3 class="sec-h">What the colors mean</h3>
+          <ul class="cards key">
+            <li><div class="nm"><span><i class="fz v"></i>Zone VE: coastal high hazard</span></div><div class="tx">Storm waves 3 feet or higher can reach these spots in a 1-in-100-year storm. Flood insurance is required with a federally backed mortgage, and building rules are strictest.</div></li>
+            <li><div class="nm"><span><i class="fz a"></i>Zones AE, AH, AO: high risk</span></div><div class="tx">A 1% chance of flooding each year, about 1 in 4 over a 30-year mortgage. Flood insurance is required with a federally backed mortgage. AH means shallow ponding, AO shallow flow.</div></li>
+            <li><div class="nm"><span><i class="fz x"></i>Zone X (shaded): moderate risk</span></div><div class="tx">A 0.2% chance each year, the 500-year flood. Insurance is optional and usually costs less.</div></li>
+            <li><div class="nm"><span><i class="fz n"></i>Zone X: minimal risk</span></div><div class="tx">Everywhere else on land in the three counties. Insurance is optional, but heavy rain can still flood streets and homes.</div></li>
+          </ul>
+          <h3 class="sec-h">Towns with the most land in high-risk zones</h3>
+          <ul class="cards" id="flood-towns"><li><div class="tx">Turn on the layer to load the list.</div></li></ul>
+          <p class="prose"><a href="../flood-zones/">Every town's flood zones</a></p>
+          <div class="prose">
+            <p>Tap any spot for its zone and, where FEMA has set one, its base flood elevation: the height new buildings must be raised above.</p>
+            <p>This is the map flood insurance and lenders go by. It isn't a forecast. It doesn't show flooding from heavy rain on its own, or how sea level rise will change things. In April 2023, more than two feet of rain fell on parts of Fort Lauderdale in a day, and homes flooded well outside the high-risk zones.</p>
+            <p>Since October 2024, Florida sellers must give buyers a flood disclosure before the contract is signed, covering flood insurance claims and federal flood aid they know of.</p>
+          </div>
+        </div>
+      </section>
       <section class="layer" data-sec="landmarks">
         <h2><button type="button" data-layer="landmarks" aria-pressed="false"><span class="lt">Wrecks and Reefs<small>34 shipwrecks, reefs and underwater oddities</small></span><span class="sw-t" aria-hidden="true"></span></button></h2>
         <div class="body">
@@ -277,14 +303,14 @@
         </div>
       </section>
       <div class="panel-foot disclaimer" id="disclaimer">
-        <p><b>Not for navigation.</b> Currents: a forecast from HYCOM (ESPC-D-V02), the US Navy's global ocean model, provided by the <a href="https://www.hycom.org/" rel="noopener">HYCOM consortium</a>. <span id="upd"></span> Seafloor: <a href="https://www.ncei.noaa.gov/products/seafloor-mapping" rel="noopener">NOAA National Centers for Environmental Information</a>. Landmarks: Florida Fish and Wildlife artificial reef records, the Florida DEP mooring buoy list, the National Park Service and the National Register of Historic Places. Shoreline © OpenStreetMap contributors (ODbL).</p>
+        <p><b>Not for navigation.</b> Currents: a forecast from HYCOM (ESPC-D-V02), the US Navy's global ocean model, provided by the <a href="https://www.hycom.org/" rel="noopener">HYCOM consortium</a>. <span id="upd"></span> Seafloor: <a href="https://www.ncei.noaa.gov/products/seafloor-mapping" rel="noopener">NOAA National Centers for Environmental Information</a>. Flood zones: <a href="https://www.fema.gov/flood-maps/national-flood-hazard-layer" rel="noopener">FEMA National Flood Hazard Layer</a>, not an official flood determination. Landmarks: Florida Fish and Wildlife artificial reef records, the Florida DEP mooring buoy list, the National Park Service and the National Register of Historic Places. Shoreline © OpenStreetMap contributors (ODbL).</p>
         <p id="disc-sven">Sven Koppány, Realtor® · Miranda Executive Realty</p>
       </div>
     </div>
   </aside>
   <div id="map">
     <div class="top">
-      <div class="layers" role="group" aria-label="Map layers"><button type="button" data-layer="current" aria-pressed="false">Current</button><button type="button" data-layer="seafloor" aria-pressed="false">Seafloor</button><button type="button" data-layer="landmarks" aria-pressed="false">Wrecks and reefs</button></div>
+      <div class="layers" role="group" aria-label="Map layers"><button type="button" data-layer="current" aria-pressed="false">Current</button><button type="button" data-layer="seafloor" aria-pressed="false">Seafloor</button><button type="button" data-layer="flood" aria-pressed="false">Flood<span class="lg"> zones</span></button><button type="button" data-layer="landmarks" aria-pressed="false">Wrecks<span class="lg"> and reefs</span></button></div>
       <div class="timebar" id="timebar" hidden><label for="time" id="t-label">Loading…</label>
         <div class="row"><input id="time" type="range" min="0" max="20" value="0" step="1"><button type="button" id="pause" aria-label="Pause the moving streaks">❚❚</button></div>
         <p class="stale" id="stale" hidden></p></div>
@@ -292,15 +318,16 @@
     <div id="sheet" hidden></div>
     <div class="legend" id="legend" hidden>
       <div id="lg-speed"><div class="bar"></div><div class="sc"><span>0</span><span>1</span><span>2</span><span>3+ knots</span></div></div>
+      <div id="lg-flood"><span><i class="fz v"></i>VE</span> <span><i class="fz a"></i>High risk</span> <span><i class="fz x"></i>Moderate</span></div>
       <div id="lg-sea"><div class="bar sea"></div><div class="sc"><span>Beach</span><span>100</span><span>300</span><span>2,800 ft</span></div></div>
     </div>
   </div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="../../assets/js/config.js?v=202612212900"></script>
-<script src="../../assets/js/map-theme.js?v=202612212900"></script>
+<script src="../../assets/js/config.js?v=202612213000"></script>
+<script src="../../assets/js/map-theme.js?v=202612213000"></script>
 <script src="../../assets/js/ocean-landmarks.js?v=2"></script>
-<script src="../../assets/js/ocean.js?v=1"></script>
+<script src="../../assets/js/ocean.js?v=2"></script>
 </body>
 </html>

@@ -29,3 +29,11 @@ body.place p{line-height:1.6;font-size:1.05rem}
 .pfoot{border-top:1px solid var(--line);background:#f3ede3}
 .pfoot p{font-size:.85rem!important;color:var(--muted);margin:.3rem 0}
 .pmap .maplibregl-ctrl-attrib{font-size:11px}
+/* Flood zones page: town table */
+.tw{overflow-x:auto;margin:.5rem 0 1rem}
+.ftab{border-collapse:collapse;width:100%;font-size:.95rem;font-variant-numeric:tabular-nums}
+.ftab th,.ftab td{padding:.4rem .6rem;border-bottom:1px solid rgba(23,65,106,.12);text-align:right;white-space:nowrap}
+.ftab th[scope=row],.ftab thead th:first-child{text-align:left;white-space:normal}
+.ftab thead th{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.ftab a{color:var(--cobalt)}
+.note{font-size:.85rem;color:var(--muted)}
